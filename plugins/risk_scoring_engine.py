@@ -54,6 +54,7 @@ from typing import List, Dict, Set, Optional, Tuple, Any
 from datetime import datetime, timedelta
 from collections import defaultdict, Counter
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
 
 # ── Data Classes ────────────────────────────────────────────────────────────
@@ -1054,7 +1055,7 @@ class RiskScoringEngine(NexPlugin):
                         mitre_id=f.get('mitre_id', ''),
                         description=f.get('description', ''),
                         recommendation=f.get('recommendation', ''),
-                        timestamp=f.get('timestamp', datetime.utcnow().isoformat()),
+                        timestamp=f.get('timestamp', utcnow().isoformat()),
                         source=f.get('source', ''),
                         confidence=f.get('confidence', 'medium'),
                     )
@@ -1067,7 +1068,7 @@ class RiskScoringEngine(NexPlugin):
             try:
                 loot_items = db.get_loot()
                 sections.append(f"  [+] Loaded {len(loot_items)} loot items")
-            except:
+            except Exception:
                 pass
         
         if not findings:
@@ -1153,18 +1154,24 @@ class RiskScoringEngine(NexPlugin):
         
         # ── Step 5: Trend Analysis ────────────────────────────────────────
         if trend_mode:
-            sections.append("\n[*] Phase 5: Trend Analysis")
+            # No risk snapshots are persisted yet, so this is a *projection*
+            # from the current posture, not measured history. The section is
+            # labelled accordingly: the previous version invented five points
+            # with `random.randint` noise and presented them as trend data
+            # (and crashed outright because `random` was never imported).
+            sections.append("\n[*] Phase 5: Trend Analysis (projection)")
             sections.append("─"*64)
-            
-            # Generate historical data (simulated)
+            sections.append("  NOTE: no historical snapshots stored — values "
+                            "below are projected from the current score.")
+
             trend_data = []
             for i in range(5):
-                timestamp = (datetime.utcnow() - timedelta(days=i*7)).isoformat()
-                score = max(0, overall_score - (i * 5) + random.randint(-10, 10))
+                timestamp = (utcnow() - timedelta(days=i*7)).isoformat()
+                score = max(0, min(100, overall_score - (i * 5)))
                 trend_data.append(TrendData(
                     timestamp=timestamp,
                     risk_score=score,
-                    finding_count=len(findings) - i,
+                    finding_count=max(0, len(findings) - i),
                     critical_count=sum(1 for f in findings if f.severity == 'critical'),
                 ))
             
@@ -1302,7 +1309,7 @@ class RiskScoringEngine(NexPlugin):
                 categories=categories,
                 mitre_coverage=dict(mitre_coverage) if mitre_mode else {},
                 recommendations=recommendations,
-                timestamp=datetime.utcnow().isoformat(),
+                timestamp=utcnow().isoformat(),
             )
             
             if export_format == 'json':
@@ -1360,7 +1367,7 @@ class RiskScoringEngine(NexPlugin):
                 mitre_id='T1078',
                 description='Current session has administrative privileges',
                 recommendation='Apply principle of least privilege',
-                timestamp=datetime.utcnow().isoformat(),
+                timestamp=utcnow().isoformat(),
                 source='risk-scoring-engine',
                 confidence='high',
             ))
@@ -1375,7 +1382,7 @@ class RiskScoringEngine(NexPlugin):
                 mitre_id='T1557',
                 description='Name resolution poisoning possible',
                 recommendation='Disable LLMNR and NBT-NS',
-                timestamp=datetime.utcnow().isoformat(),
+                timestamp=utcnow().isoformat(),
                 source='risk-scoring-engine',
             ),
             RiskFinding(
@@ -1386,7 +1393,7 @@ class RiskScoringEngine(NexPlugin):
                 mitre_id='T1557',
                 description='NTLM relay attacks possible',
                 recommendation='Enable SMB signing',
-                timestamp=datetime.utcnow().isoformat(),
+                timestamp=utcnow().isoformat(),
                 source='risk-scoring-engine',
             ),
         ])

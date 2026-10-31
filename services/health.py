@@ -16,6 +16,7 @@ import datetime
 import threading
 import platform
 from typing import Any, Dict, List, Optional
+from core.timeutil import utcnow
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -154,7 +155,7 @@ class AnalyticsEngine:
     def compute(self) -> Dict[str, Any]:
         """Pull analytics from DB."""
         stats: Dict[str, Any] = {
-            'generated': datetime.datetime.utcnow().isoformat(),
+            'generated': utcnow().isoformat(),
         }
         try:
             from db import get_db

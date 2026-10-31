@@ -18,6 +18,7 @@ import hashlib
 import datetime
 import json
 import threading
+import uuid
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 
@@ -30,9 +31,32 @@ except ImportError:
     except ImportError:
         SCHEMA_V2 = ""  # fallback — v2 tables won't be created
 
+# ── Encryption at rest (loot / evidence) ──────────────────────────────────────
+try:
+    from core import atrest as _atrest
+except ImportError:                                   # pragma: no cover
+    _atrest = None
+
 
 # ── Default DB path ────────────────────────────────────────────────────────────
-_DEFAULT_DB_PATH = Path.home() / '.nexshell' / 'nexshell.db'
+def _default_db_path() -> Path:
+    """Resolve the default database path.
+
+    Honours ``NEXSHELL_DB_PATH`` then ``NEXSHELL_CONFIG_DIR`` so a test run or a
+    side-by-side deployment never opens the operator's real database (the
+    evidence-collector singleton is built at import time and would otherwise
+    write into ``~/.nexshell/nexshell.db``).
+    """
+    explicit = os.environ.get('NEXSHELL_DB_PATH')
+    if explicit:
+        return Path(explicit)
+    config_dir = os.environ.get('NEXSHELL_CONFIG_DIR')
+    if config_dir:
+        return Path(config_dir) / 'nexshell.db'
+    return Path.home() / '.nexshell' / 'nexshell.db'
+
+
+_DEFAULT_DB_PATH = _default_db_path()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -119,18 +143,54 @@ class NexDB:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._local = threading.local()
+        self._connections: List[sqlite3.Connection] = []
+        # Bumped by close() so that every thread-local handle held by any
+        # thread is recognised as stale on next use and transparently reopened.
+        self._generation = 0
         self._init_schema()
         self._migrate_v2()  # Apply extended schema (hosts, findings, operations, evidence)
 
     # ── Connection (per-thread) ────────────────────────────────────────────────
     def _conn(self) -> sqlite3.Connection:
-        if not getattr(self._local, 'conn', None):
+        with self._lock:
+            conn = getattr(self._local, 'conn', None)
+            generation = getattr(self._local, 'generation', -1)
+            if conn is not None and generation == self._generation:
+                return conn
+            if conn is not None:
+                # Handle belongs to a previous generation (closed by close()).
+                try:
+                    conn.close()
+                except Exception:
+                    pass
             conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA foreign_keys=ON")
             self._local.conn = conn
-        return self._local.conn
+            self._local.generation = self._generation
+            self._connections.append(conn)
+            return conn
+
+    # ── Low-level query helpers (used by C2 API and integrations) ──────────────
+
+    def _execute(self, sql: str, params: tuple = ()) -> Optional[int]:
+        """Execute a write statement, commit, and return the last row id."""
+        with self._lock:
+            conn = self._conn()
+            cur = conn.execute(sql, params)
+            conn.commit()
+            return cur.lastrowid
+
+    def _fetchone(self, sql: str, params: tuple = ()) -> Optional[sqlite3.Row]:
+        """Execute a read statement and return the first row (or None)."""
+        with self._lock:
+            return self._conn().execute(sql, params).fetchone()
+
+    def _fetchall(self, sql: str, params: tuple = ()) -> List[sqlite3.Row]:
+        """Execute a read statement and return all rows."""
+        with self._lock:
+            return self._conn().execute(sql, params).fetchall()
 
     def _init_schema(self):
         with self._lock:
@@ -151,7 +211,9 @@ class NexDB:
                 pass   # Non-fatal — v2 tables are optional
 
     def _now(self) -> str:
-        return datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+        return datetime.datetime.now(
+            datetime.timezone.utc
+        ).replace(tzinfo=None).strftime('%Y-%m-%d %H:%M:%S')
 
     def _rows_to_dicts(self, rows) -> List[Dict[str, Any]]:
         return [dict(r) for r in rows]
@@ -230,8 +292,75 @@ class NexDB:
         return result
 
     def get_host(self, ip: str) -> Optional[Dict]:
-        rows = self.list_hosts()
-        return next((r for r in rows if r['ip'] == ip), None)
+        """Fetch a single host by IP (indexed lookup — no full table scan)."""
+        if not ip:
+            return None
+        try:
+            row = self._fetchone("SELECT * FROM hosts WHERE ip = ?", (ip,))
+        except sqlite3.OperationalError:
+            return None
+        if row is None:
+            return None
+        host = dict(row)
+        for col in ('tags', 'notes', 'session_ids', 'service_ids'):
+            host[col] = self._from_json_col(host.get(col), [])
+        return host
+
+    def list_services(self, host_ip: Optional[str] = None) -> List[Dict]:
+        query = "SELECT * FROM services"
+        params = []
+        if host_ip:
+            query += " WHERE host_ip=?"
+            params.append(host_ip)
+        query += " ORDER BY host_ip, port"
+        try:
+            return self._rows_to_dicts(self._conn().execute(query, params))
+        except sqlite3.OperationalError:
+            return []
+
+    def add_service(self, host_ip: str, port: int, protocol: str = 'tcp',
+                    service: str = '', version: str = '', banner: str = '',
+                    state: str = 'open') -> str:
+        """Record an open service on a host.
+
+        Without this the ``services`` table stayed empty, so a scanned host had
+        no surface: the dashboard could not draw its ports and a target found by
+        a plugin never appeared as a real target. The id is derived from
+        ``(host, port, protocol)`` so rescans update instead of duplicating.
+        """
+        if not host_ip or not port:
+            return ''
+        sid = hashlib.md5(
+            f"{host_ip}:{int(port)}:{protocol or 'tcp'}".encode()
+        ).hexdigest()[:12]
+        with self._lock:
+            conn = self._conn()
+            # services.host_ip is a foreign key onto hosts(ip). A plugin may
+            # report a port before (or without) calling upsert_host, so make the
+            # parent row exist first rather than failing on the constraint.
+            conn.execute(
+                "INSERT OR IGNORE INTO hosts (id, ip) VALUES (?, ?)",
+                (hashlib.md5(str(host_ip).encode()).hexdigest()[:12],
+                 str(host_ip)),
+            )
+            conn.execute("""
+                INSERT INTO services
+                    (id, host_ip, port, protocol, service, version, banner,
+                     state, discovered)
+                VALUES (?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(id) DO UPDATE SET
+                    service    = excluded.service,
+                    version    = excluded.version,
+                    banner     = excluded.banner,
+                    state      = excluded.state,
+                    discovered = excluded.discovered
+            """, (
+                sid, str(host_ip), int(port), (protocol or 'tcp'),
+                service or '', version or '', (banner or '')[:400],
+                state or 'open', self._now(),
+            ))
+            conn.commit()
+        return sid
 
     # ══════════════════════════════════════════════════════════════════════════
     #  V2 — FINDINGS
@@ -343,10 +472,15 @@ class NexDB:
     # ══════════════════════════════════════════════════════════════════════════
 
     def add_evidence(self, data: dict):
-        """Insert an evidence record."""
+        """Insert an evidence record (preview encrypted at rest)."""
         eid = data.get('id', '')
         if not eid:
             return
+        preview = data.get('data_preview', data.get('data_text', ''))[:2000]
+        if _atrest is not None and preview:
+            preview = _atrest.protect_evidence(
+                preview, str(data.get('type', '')), str(data.get('host', ''))
+            )
         with self._lock:
             conn = self._conn()
             conn.execute("""
@@ -358,7 +492,7 @@ class NexDB:
                 eid,
                 data.get('type', 'unknown'),
                 data.get('sha256', ''),
-                data.get('data_preview', data.get('data_text', ''))[:2000],
+                preview,
                 data.get('host', ''),
                 int(data.get('session_id', 0)),
                 data.get('operator', ''),
@@ -380,7 +514,15 @@ class NexDB:
         if ev_type:
             query += " AND type=?"; params.append(ev_type)
         query += " ORDER BY ts DESC"
-        return self._rows_to_dicts(self._conn().execute(query, params))
+        rows = self._rows_to_dicts(self._conn().execute(query, params))
+        if _atrest is not None:
+            for row in rows:
+                row['data_text'] = _atrest.reveal_evidence(
+                    row.get('data_text') or '',
+                    str(row.get('type') or ''),
+                    str(row.get('host') or ''),
+                )
+        return rows
 
     # ══════════════════════════════════════════════════════════════════════════
     #  SESSIONS
@@ -445,18 +587,23 @@ class NexDB:
     def add_loot(self, category: str, data: str, source: str = '',
                  host: str = '', session_id: Optional[int] = None,
                  confidence: str = 'high') -> str:
-        """
-        Insert a loot item. Returns the loot ID.
-        Silently ignores duplicates (same data hash).
+        """Insert a loot item. Returns the loot ID.
+
+        The row id is derived from the *plaintext* (so de-duplication still
+        works) while the stored body is encrypted when the category is
+        sensitive. See :mod:`core.atrest`.
         """
         loot_id = hashlib.md5(data.encode()).hexdigest()[:12]
+        stored = data
+        if _atrest is not None and data:
+            stored = _atrest.protect_loot(data, category, host)
         with self._lock:
             conn = self._conn()
             conn.execute(
                 """INSERT OR IGNORE INTO loot
                    (id, session_id, host, category, source, data, confidence)
                    VALUES (?,?,?,?,?,?,?)""",
-                (loot_id, session_id, host, category, source, data, confidence)
+                (loot_id, session_id, host, category, source, stored, confidence)
             )
             conn.commit()
         return loot_id
@@ -465,7 +612,12 @@ class NexDB:
                     host: Optional[str] = None,
                     session_id: Optional[int] = None,
                     keyword: Optional[str] = None) -> List[Dict]:
-        """Flexible loot search with optional filters."""
+        """Flexible loot search with optional filters.
+
+        Encrypted bodies are transparently decrypted. ``keyword`` matches the
+        *stored* form, so it only finds plaintext rows — encrypted loot is
+        retrieved with the category/host/session filters.
+        """
         query  = "SELECT * FROM loot WHERE 1=1"
         params = []
         if category:
@@ -477,7 +629,22 @@ class NexDB:
         if keyword:
             query += " AND (data LIKE ? OR source LIKE ?)"; params += [f'%{keyword}%', f'%{keyword}%']
         query += " ORDER BY ts DESC"
-        return self._rows_to_dicts(self._conn().execute(query, params))
+        return self._reveal_loot(self._rows_to_dicts(
+            self._conn().execute(query, params)
+        ))
+
+    @staticmethod
+    def _reveal_loot(rows: List[Dict]) -> List[Dict]:
+        """Decrypt loot bodies in place (no-op for plaintext rows)."""
+        if _atrest is None:
+            return rows
+        for row in rows:
+            row['data'] = _atrest.reveal_loot(
+                row.get('data') or '',
+                row.get('category') or '',
+                row.get('host') or '',
+            )
+        return rows
 
     def get_loot_summary(self) -> Dict[str, int]:
         """Returns count per category."""
@@ -585,6 +752,59 @@ class NexDB:
     #  EXPORT / WIPE
     # ══════════════════════════════════════════════════════════════════════════
 
+    # ══════════════════════════════════════════════════════════════════════════
+    #  V3 — C2 OPERATORS
+    # ══════════════════════════════════════════════════════════════════════════
+
+    def add_operator(self, username: str, password_hash: str,
+                     role: str = 'operator',
+                     operator_id: Optional[str] = None) -> str:
+        """Create an operator account. Returns the operator id."""
+        op_id = operator_id or uuid.uuid4().hex
+        self._execute("""
+            INSERT INTO c2_operators (id, username, password_hash, role)
+            VALUES (?,?,?,?)
+        """, (op_id, username, password_hash, role))
+        return op_id
+
+    def get_operator(self, username: str) -> Optional[Dict[str, Any]]:
+        """Return an active operator row, or None."""
+        row = self._fetchone(
+            "SELECT * FROM c2_operators WHERE username = ? AND active = 1",
+            (username,),
+        )
+        return dict(row) if row else None
+
+    def find_operator(self, username: str) -> Optional[Dict[str, Any]]:
+        """Return an operator row regardless of active state.
+
+        Management endpoints need this: ``get_operator`` filters on
+        ``active = 1``, so a disabled account could never be re-enabled or
+        renamed back into service.
+        """
+        row = self._fetchone(
+            "SELECT * FROM c2_operators WHERE username = ?", (username,)
+        )
+        return dict(row) if row else None
+
+    def list_operators(self) -> List[Dict[str, Any]]:
+        """List operators without exposing password hashes."""
+        rows = self._fetchall("""
+            SELECT id, username, role, last_login, active, created_at
+            FROM c2_operators ORDER BY username
+        """)
+        return self._rows_to_dicts(rows)
+
+    def count_operators(self) -> int:
+        row = self._fetchone("SELECT COUNT(*) AS n FROM c2_operators")
+        return int(row['n']) if row else 0
+
+    def update_operator_login(self, username: str):
+        self._execute(
+            "UPDATE c2_operators SET last_login = ? WHERE username = ?",
+            (self._now(), username),
+        )
+
     def export_json(self, path: str):
         """Export all tables to a single JSON file."""
         data = {
@@ -664,10 +884,76 @@ class NexDB:
         }
 
     def close(self):
-        conn = getattr(self._local, 'conn', None)
-        if conn:
-            conn.close()
+        """Close every pooled connection.
+
+        The generation counter is bumped first so any connection handle still
+        cached in another thread's ``threading.local`` is treated as stale and
+        transparently replaced by a fresh connection on its next query.
+        """
+        with self._lock:
+            self._generation += 1
+            conns = list(self._connections)
+            self._connections.clear()
             self._local.conn = None
+            self._local.generation = -1
+            for conn in conns:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+    # ══════════════════════════════════════════════════════════════════════════
+    #  V3 — C2 EVENT LOG
+    # ══════════════════════════════════════════════════════════════════════════
+
+    def log_event(self, event_type: str, source: str = '', agent_id: str = '',
+                  operator: str = '', severity: str = 'info',
+                  message: str = '', data: Optional[dict] = None) -> bool:
+        """Append an entry to the persistent C2 event log.
+
+        The ``c2_events`` table only exists once the v3 schema has been
+        applied, so a missing table is treated as a no-op rather than an error.
+        """
+        if not event_type:
+            return False
+        try:
+            self._execute("""
+                INSERT INTO c2_events
+                    (event_type, source, agent_id, operator, severity,
+                     message, data)
+                VALUES (?,?,?,?,?,?,?)
+            """, (
+                str(event_type), str(source or ''), str(agent_id or ''),
+                str(operator or ''), str(severity or 'info').lower(),
+                str(message or ''),
+                json.dumps(data or {}, ensure_ascii=False, default=str),
+            ))
+            return True
+        except sqlite3.OperationalError:
+            return False
+        except Exception:
+            return False
+
+    def list_events(self, limit: int = 100,
+                    severity: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Read the persistent event log (newest first)."""
+        query = "SELECT * FROM c2_events"
+        params: list = []
+        if severity:
+            query += " WHERE severity=?"
+            params.append(severity.lower())
+        query += " ORDER BY id DESC LIMIT ?"
+        params.append(int(limit))
+        try:
+            rows = self._fetchall(query, tuple(params))
+        except sqlite3.OperationalError:
+            return []
+        events = []
+        for row in rows:
+            entry = dict(row)
+            entry['data'] = self._from_json_col(entry.get('data'), {})
+            events.append(entry)
+        return events
 
 
 # ══════════════════════════════════════════════════════════════════════════════

@@ -12,11 +12,11 @@ CLI:
     note export notes.md         — Export to Markdown
 """
 
-import datetime
 import json
 import uuid
 from pathlib import Path
 from typing import List, Optional
+from core.timeutil import utcnow
 
 
 NOTES_FILE = Path.home() / '.nexshell' / 'notes.json'
@@ -33,7 +33,7 @@ class Note:
         self.host      = host
         self.operation = operation
         self.tags      = tags or []
-        self.ts        = datetime.datetime.utcnow().isoformat()
+        self.ts        = utcnow().isoformat()
         self.pinned    = False
 
     def matches(self, keyword: str) -> bool:

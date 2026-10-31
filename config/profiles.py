@@ -13,9 +13,9 @@ CLI:
 
 import os
 import json
-import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from core.timeutil import utcnow
 
 CONFIG_DIR = Path.home() / '.nexshell' / 'config'
 CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -116,7 +116,7 @@ class ConfigManager:
         'plugins_auto_discover': True,   # auto-discover plugins on startup
         'scheduler_workers':     2,
         'version':         '2.0.0',
-        'last_modified':   datetime.datetime.utcnow().isoformat(),
+        'last_modified':   utcnow().isoformat(),
     }
 
     def __init__(self):
@@ -132,7 +132,7 @@ class ConfigManager:
 
     def save(self, name: str = 'default') -> str:
         """Save current config to disk."""
-        self._config['last_modified'] = datetime.datetime.utcnow().isoformat()
+        self._config['last_modified'] = utcnow().isoformat()
         path = self._path(name)
         path.write_text(json.dumps(self._config, indent=2), encoding='utf-8')
         return str(path)

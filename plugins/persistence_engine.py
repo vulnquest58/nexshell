@@ -576,7 +576,7 @@ class PersistenceEngine(NexPlugin):
                 lhost = a.split("=", 1)[1]
             elif a.startswith("--lport="):
                 try: lport = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
             elif a.startswith("--payload="):
                 payload = a.split("=", 1)[1]
             elif a.startswith("--ssh-key="):

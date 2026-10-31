@@ -554,7 +554,7 @@ class ETWStateDetector:
             try:
                 count = int(collected['etw_logs_count'])
                 state.etw_enabled = count > 0
-            except:
+            except Exception:
                 pass
         
         if 'etw_ti_providers' in collected:
@@ -569,7 +569,7 @@ class ETWStateDetector:
         if 'etw_all_providers' in collected:
             try:
                 state.providers_count = int(collected['etw_all_providers'])
-            except:
+            except Exception:
                 pass
         
         return state
@@ -723,8 +723,12 @@ class ETWPatcher(NexPlugin):
             start = time.time()
             
             try:
-                # Execute technique
-                cmd = f"powershell -nop -c \"{technique.script.replace('\"', '`\"')}\""
+                # Execute technique. Escaping happens before the f-string:
+                # Python < 3.12 rejects a backslash inside an f-string
+                # expression, which made this module fail to import on 3.9-3.11
+                # and silently drop out of the plugin registry.
+                escaped = technique.script.replace('"', '`"')
+                cmd = f'powershell -nop -c "{escaped}"'
                 out = self._exec(session, cmd)
                 duration_ms = int((time.time() - start) * 1000)
                 

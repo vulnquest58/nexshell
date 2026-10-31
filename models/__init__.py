@@ -5,11 +5,11 @@ Structured Python dataclasses for all core entities.
 These are in-memory representations; persistence is via db/database.py.
 """
 
-import datetime
 import hashlib
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
+from core.timeutil import utcnow
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -31,7 +31,7 @@ class Host:
     notes:       List[str]        = field(default_factory=list)
     risk:        str              = "unknown"    # low | medium | high | critical
     in_scope:    bool             = True
-    discovered   : str            = field(default_factory=lambda: datetime.datetime.utcnow().isoformat())
+    discovered   : str            = field(default_factory=lambda: utcnow().isoformat())
     # Relationships (populated at runtime, not stored directly)
     session_ids: List[int]        = field(default_factory=list)
     service_ids: List[int]        = field(default_factory=list)
@@ -91,7 +91,7 @@ class Finding:
     mitre_id:       str           = ""          # e.g. T1078
     source:         str           = "manual"    # manual | auto | rule | plugin
     status:         str           = "open"      # open | confirmed | false_positive | fixed
-    created:        str           = field(default_factory=lambda: datetime.datetime.utcnow().isoformat())
+    created:        str           = field(default_factory=lambda: utcnow().isoformat())
 
     @property
     def id(self) -> str:
@@ -133,7 +133,7 @@ class Evidence:
     operator:   str               = ""
     filename:   str               = ""
     note:       str               = ""
-    ts:         str               = field(default_factory=lambda: datetime.datetime.utcnow().isoformat())
+    ts:         str               = field(default_factory=lambda: utcnow().isoformat())
 
     @property
     def sha256(self) -> str:
@@ -173,9 +173,9 @@ class Operation:
     scope_domains: List[str]      = field(default_factory=list)
     objectives:  List[str]        = field(default_factory=list)
     tags:        List[str]        = field(default_factory=list)
-    start_date:  str              = field(default_factory=lambda: datetime.datetime.utcnow().isoformat())
+    start_date:  str              = field(default_factory=lambda: utcnow().isoformat())
     end_date:    str              = ""
-    created:     str              = field(default_factory=lambda: datetime.datetime.utcnow().isoformat())
+    created:     str              = field(default_factory=lambda: utcnow().isoformat())
 
     @property
     def id(self) -> str:

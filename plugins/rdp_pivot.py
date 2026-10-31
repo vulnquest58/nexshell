@@ -65,6 +65,7 @@ from typing import List, Dict, Set, Optional, Tuple, Any
 from datetime import datetime
 from collections import defaultdict
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
 
 # ── Data Classes ────────────────────────────────────────────────────────────
@@ -876,7 +877,7 @@ class CredentialExtractor:
                         username='',
                         source='mstsc_cache',
                         target=file_path.strip(),
-                        timestamp=datetime.utcnow().isoformat(),
+                        timestamp=utcnow().isoformat(),
                     ))
         
         # ── Credential Manager ─────────────────────────────────────────
@@ -892,7 +893,7 @@ class CredentialExtractor:
                             username='',
                             source='credman',
                             target=current_target,
-                            timestamp=datetime.utcnow().isoformat(),
+                            timestamp=utcnow().isoformat(),
                         ))
         
         # ── Saved .rdp files ───────────────────────────────────────────
@@ -905,7 +906,7 @@ class CredentialExtractor:
                         username='',
                         source='rdp_file',
                         target=file_path.strip(),
-                        timestamp=datetime.utcnow().isoformat(),
+                        timestamp=utcnow().isoformat(),
                     ))
         
         # ── Bitmap cache (BCStore) ─────────────────────────────────────
@@ -918,7 +919,7 @@ class CredentialExtractor:
                         username='',
                         source='bitmap_cache',
                         target=file_path.strip(),
-                        timestamp=datetime.utcnow().isoformat(),
+                        timestamp=utcnow().isoformat(),
                     ))
         
         # ── Default.rdp ────────────────────────────────────────────────
@@ -933,7 +934,7 @@ class CredentialExtractor:
                     username=username_match.group(1),
                     source='default_rdp',
                     password=password_match.group(1) if password_match else '',
-                    timestamp=datetime.utcnow().isoformat(),
+                    timestamp=utcnow().isoformat(),
                 ))
         
         return creds
@@ -1035,19 +1036,19 @@ class RDPPivot(NexPlugin):
             if a.startswith('--hijack-session='):
                 try:
                     hijack_id = int(a.split('=', 1)[1])
-                except:
+                except Exception:
                     pass
             elif a.startswith('--shadow-session='):
                 try:
                     shadow_id = int(a.split('=', 1)[1])
-                except:
+                except Exception:
                     pass
             elif a.startswith('--target='):
                 target_ip = a.split('=', 1)[1]
             elif a.startswith('--change-port='):
                 try:
                     change_port = int(a.split('=', 1)[1])
-                except:
+                except Exception:
                     pass
         
         if full_mode:

@@ -746,7 +746,7 @@ class AttackPathAnalyzer(NexPlugin):
             elif a.startswith('--depth='):
                 try:
                     max_depth = int(a.split('=', 1)[1])
-                except:
+                except Exception:
                     pass
         
         self.info(f"🎯 Starting Attack Path Analyzer v3.0 (scenario={scenario or 'auto'})")

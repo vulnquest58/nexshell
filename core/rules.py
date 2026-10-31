@@ -15,8 +15,8 @@ Usage:
 """
 
 import logging
-import datetime
 from typing import Any, Callable, Dict, List, Optional
+from core.timeutil import utcnow
 
 logger = logging.getLogger('nexshell.rules')
 
@@ -51,7 +51,7 @@ class Rule:
         try:
             if self.condition(context):
                 result = self.action(context)
-                self._fired.append(datetime.datetime.utcnow().isoformat())
+                self._fired.append(utcnow().isoformat())
                 return result
         except Exception as e:
             logger.debug(f"Rule '{self.name}' error: {e}")

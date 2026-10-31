@@ -1015,7 +1015,7 @@ class APIEnum(NexPlugin):
                                     method=method.upper(),
                                     api_type='rest'
                                 ))
-                except:
+                except Exception:
                     pass
         
         # Common API paths

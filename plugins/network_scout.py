@@ -34,6 +34,7 @@ from typing import List, Dict, Set, Optional, Tuple
 from datetime import datetime
 from collections import defaultdict
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
 
 # ── Data Classes (Structured Data) ──────────────────────────────────────────
@@ -69,8 +70,8 @@ class Host:
     
     def __post_init__(self):
         if not self.first_seen:
-            self.first_seen = datetime.utcnow().isoformat()
-        self.last_seen = datetime.utcnow().isoformat()
+            self.first_seen = utcnow().isoformat()
+        self.last_seen = utcnow().isoformat()
     
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -86,6 +87,10 @@ class Action:
     reason: str
     target: str = ""
     confidence: str = "medium"
+    #: Arguments for the recommended plugin. Every construction site passes
+    #: this, so omitting the field made the rule engine raise TypeError on the
+    #: first host that matched a rule — i.e. on every real scan.
+    args: list = field(default_factory=list)
     
     def to_dict(self) -> dict:
         return asdict(self)
@@ -645,6 +650,13 @@ class NetworkScout(NexPlugin):
         if not subnet:
             subnet = self._get_local_subnet(session, platform)
         sections.append(f"[*] Target subnet: {subnet}")
+
+        # An explicit address (``a.b.c.d`` or ``a.b.c.d/32``) means "scan this
+        # one host". Without this the value only seeded a /24 sweep and the ARP
+        # table then contributed every neighbour it held — multicast and
+        # broadcast rows included — so the operator could not aim the scan.
+        target_host = self._explicit_host(subnet)
+        base = '.'.join(str(subnet).split('.')[:3])
         
         # ── Step 3: Check for nmap ───────────────────────────────────────
         nmap_available = self._check_nmap(session, platform)
@@ -656,20 +668,29 @@ class NetworkScout(NexPlugin):
         sections.append(f"[*] Ping sweep: {ping_cmd[:80]}...")
         
         hosts_found = []
-        try:
-            ping_out = self._exec(session, ping_cmd)
-            if ping_out:
-                ips = re.findall(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})', ping_out)
-                hosts_found = list(dict.fromkeys(ips))[:budget['max_hosts']]
-                self.loot(
-                    {"type": "ping_sweep", "subnet": subnet, "hosts": hosts_found},
-                    category='network',
-                    source='network-scout:ping-sweep',
-                    confidence='high'
-                )
-                sections.append(f"[+] Alive hosts ({len(hosts_found)}): {', '.join(hosts_found[:20])}")
-        except Exception as e:
-            self.warn(f"Ping sweep failed: {e}")
+        if target_host:
+            hosts_found = [target_host]
+            sections.append(
+                f"[*] Explicit target {target_host} — discovery skipped")
+        else:
+            try:
+                ping_out = self._exec(session, ping_cmd)
+                if ping_out:
+                    ips = re.findall(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})',
+                                     ping_out)
+                    hosts_found = self._clean_hosts(
+                        ips, base)[:budget['max_hosts']]
+                    self.loot(
+                        {"type": "ping_sweep", "subnet": subnet,
+                         "hosts": hosts_found},
+                        category='network',
+                        source='network-scout:ping-sweep',
+                        confidence='high'
+                    )
+                    sections.append(f"[+] Alive hosts ({len(hosts_found)}): "
+                                    f"{', '.join(hosts_found[:20])}")
+            except Exception as e:
+                self.warn(f"Ping sweep failed: {e}")
         
         # ── Step 5: IPv6 discovery ─────────────────────────────────────
         ipv6_hosts = []
@@ -682,15 +703,16 @@ class NetworkScout(NexPlugin):
                 sections.append(f"[+] IPv6 hosts ({len(ipv6_hosts)}): {', '.join(ipv6_hosts[:10])}")
         
         # ── Step 6: ARP/NDP discovery ─────────────────────────────────
-        arp_cmd = "ip neigh 2>/dev/null || arp -a 2>/dev/null" if platform == 'linux' else "arp -a"
-        arp_out = self._exec(session, arp_cmd)
-        if arp_out:
-            arp_ips = re.findall(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})', arp_out)
-            for ip in arp_ips:
-                if ip not in hosts_found:
-                    hosts_found.append(ip)
-            hosts_found = hosts_found[:budget['max_hosts']]
-            sections.append(f"[+] ARP/NDP table ({len(arp_ips)} entries)")
+        if not target_host:
+            arp_cmd = "ip neigh 2>/dev/null || arp -a 2>/dev/null" if platform == 'linux' else "arp -a"
+            arp_out = self._exec(session, arp_cmd)
+            if arp_out:
+                arp_ips = re.findall(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})', arp_out)
+                for ip in self._clean_hosts(arp_ips, base):
+                    if ip not in hosts_found:
+                        hosts_found.append(ip)
+                hosts_found = hosts_found[:budget['max_hosts']]
+                sections.append(f"[+] ARP/NDP table ({len(arp_ips)} entries)")
         
         # ── Step 7: Determine ports to scan ───────────────────────────
         if custom_ports:
@@ -763,7 +785,19 @@ class NetworkScout(NexPlugin):
                     host.to_dict(),
                     category='network',
                     source=f'network-scout:host:{ip}',
-                    confidence='high'
+                    confidence='high',
+                    host=ip,
+                )
+
+                # Persist host + ports so the target appears on the dashboard
+                # with its surface instead of only inside this plugin's output.
+                score = getattr(host, 'risk_score', 0) or 0
+                self.record_host(
+                    ip,
+                    hostname=getattr(host, 'hostname', '') or '',
+                    os_name=host.os or '',
+                    risk='high' if score >= 70 else 'medium' if score else 'unknown',
+                    services=[s.to_dict() for s in host.services],
                 )
         
         # ── Step 9: Detect patterns ─────────────────────────────────
@@ -806,6 +840,10 @@ class NetworkScout(NexPlugin):
                         severity=finding.severity,
                         recommendation=finding.recommendation,
                         mitre_id=finding.mitre_id,
+                        # Attribute to the host that was scanned. Defaulting to
+                        # the implant's own address files every remote finding
+                        # against the operator's box.
+                        host=finding.host or host.ip,
                     )
                     self.emit(
                         'finding.created',
@@ -825,7 +863,8 @@ class NetworkScout(NexPlugin):
                         finding.to_dict(),
                         category='findings',
                         source=f'network-scout:finding:{host.ip}:{service.port}',
-                        confidence=finding.confidence
+                        confidence=finding.confidence,
+                        host=host.ip,
                     )
         
         # ── Step 11: SMB enumeration ────────────────────────────────
@@ -838,7 +877,8 @@ class NetworkScout(NexPlugin):
                     self.loot(
                         {"type": "smb_enum", "host": host.ip, "output": smb_out[:500]},
                         category='network',
-                        source=f'network-scout:smb:{host.ip}'
+                        source=f'network-scout:smb:{host.ip}',
+                        host=host.ip,
                     )
                     sections.append(f"[+] SMB ({host.ip}):\n{smb_out[:400]}")
                     
@@ -850,6 +890,7 @@ class NetworkScout(NexPlugin):
                             severity="Critical",
                             recommendation="Disable SMBv1 immediately. Upgrade to SMBv3 with encryption.",
                             mitre_id="T1210",
+                            host=host.ip,
                         )
                         findings_created += 1
                         critical_findings += 1
@@ -916,11 +957,17 @@ class NetworkScout(NexPlugin):
         return 'external'
     
     def _guess_os(self, services: List[Service]) -> str:
-        """Guess OS based on services."""
+        """Guess OS based on services.
+
+        Only Windows-exclusive services count as evidence. SMB, NetBIOS and
+        RPCBind are all served by Samba/rpcbind on Linux — an earlier version
+        treated them as Windows and drew a Windows icon over a Linux target.
+        """
         service_names = {s.name for s in services}
-        if 'SMB' in service_names or 'MSRPC' in service_names:
+        if service_names & {'MSRPC', 'RDP', 'WinRM', 'MSSQL'}:
             return 'windows'
-        if 'SSH' in service_names:
+        if service_names & {'SSH', 'MySQL', 'PostgreSQL', 'RPCBind', 'NFS',
+                            'Telnet', 'FTP', 'SMTP', 'HTTP', 'SMB'}:
             return 'linux'
         return 'unknown'
     
@@ -972,6 +1019,59 @@ class NetworkScout(NexPlugin):
             pass
         return "192.168.1.0/24"
     
+    @staticmethod
+    def _explicit_host(subnet) -> str:
+        """Return a single address when the target names one, else ``''``.
+
+        ``--subnet=10.0.0.5`` and ``--subnet=10.0.0.5/32`` both mean "scan this
+        host"; anything with a wider mask means "sweep this range".
+        """
+        text = str(subnet or '').strip()
+        if not text:
+            return ''
+        host, _, mask = text.partition('/')
+        if mask and mask not in ('32', '128'):
+            return ''
+        parts = host.split('.')
+        if len(parts) != 4:
+            return ''
+        if not all(p.isdigit() and 0 <= int(p) <= 255 for p in parts):
+            return ''
+        return host
+
+    @staticmethod
+    def _clean_hosts(ips, base: str) -> list:
+        """Filter discovered addresses down to scannable hosts, order kept.
+
+        Raw ``arp -a``/ping output yields multicast group memberships
+        (224.0.0.22), broadcast rows (x.x.x.255), loopback and neighbours from
+        completely different subnets. Scanning those wastes the whole budget and
+        reports phantom services, so only routable addresses inside ``base``
+        survive.
+        """
+        cleaned, seen = [], set()
+        for ip in ips or []:
+            if ip in seen:
+                continue
+            parts = ip.split('.')
+            if len(parts) != 4 or not all(p.isdigit() for p in parts):
+                continue
+            octets = [int(p) for p in parts]
+            if any(o > 255 for o in octets):
+                continue
+            first, last = octets[0], octets[3]
+            if first in (0, 127) or first >= 224:
+                continue                      # this-host, loopback, multicast
+            if first == 169 and octets[1] == 254:
+                continue                      # link-local
+            if last in (0, 255):
+                continue                      # network / broadcast address
+            if base and not ip.startswith(str(base) + '.'):
+                continue                      # outside the requested range
+            seen.add(ip)
+            cleaned.append(ip)
+        return cleaned
+
     def _build_ping_sweep(self, subnet: str, platform: str, aggressive: bool) -> str:
         base = '.'.join(subnet.split('.')[:3])
         if platform == 'linux':

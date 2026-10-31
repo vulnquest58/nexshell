@@ -1,0 +1,244 @@
+{
+  "algorithm": "sha256",
+  "created": "2026-10-31T01:31:57Z",
+  "files": {
+    "__init__.py": {
+      "sha256": "d1197ea727f7a8b6309ae4f19145fe6068124a5c77f556b2825de7d2bfc280ea",
+      "signature": "mWRml6R/5SnhhOUy/lnXlo59aDkvOOOZd6Yx1o3UvET9QBpCgi4hP7pX/N19/lM1PxYCy4pLTlNIl1LZzawcDQ=="
+    },
+    "ad_attack.py": {
+      "sha256": "f4a022b7abd7dee13546801cec640eeeae582c96fe56e212f20ca962a8796486",
+      "signature": "dgQVRUMpo+hhTJSngB1cIxLEFsskC7FwONAcypLpCtd7fUi/zp4yGmWPdNOZdk85bOP6d2FT0ClxDBhdKMFRCQ=="
+    },
+    "amsi_bypass.py": {
+      "sha256": "d7fc69c3135f5ea2fa8df02e229a72b1358628a677250d9520a52cdf064579de",
+      "signature": "4KrfVB0DFI2dCpR+72vjI5zNKT053bjLwPBtMjCBM7vY/jIpEhfJEDEftluXLzYaMKxGcYZskTf3RFmpKNbvDQ=="
+    },
+    "api_enum.py": {
+      "sha256": "b813ea3c8983e78df7b04a272a51d944b08f2789250f46ce93258fb23cd1671e",
+      "signature": "jp1nRiHsdjz5NaodULedRUeTGFfHXArU1bccNBsLdIYKr5M1nEetyd6xKFOgDxQVhxIce6CK5bigO/IjEgMtDQ=="
+    },
+    "artifact_cleaner.py": {
+      "sha256": "b5e48c7f992b9d0dbbc172bc8c87c5ba3302e6cea94a59a290a8ceeb1776f335",
+      "signature": "CL+6tIGXYv5F0Ywblmrr+L7ftAR/0c6WEsqJjMbTtVmjbz/Mw95DYpK8pXlSJst5V51TsyJObGMYhtRMPaRECw=="
+    },
+    "attack_path_analyzer.py": {
+      "sha256": "4b59cafd1b11dbd398b9c7558c9961217f9acc85c30db31cc37a309e5bb5eeec",
+      "signature": "1GWJ70GGgRXiFv4wM3PJlQahTidLgGlM/f/pLTj0q1es3eec3mC8wM0y86EkrNejRwIDAbuT4z/i8zdgfKDtBA=="
+    },
+    "auto_enum_linux.py": {
+      "sha256": "7095ac9ed04b4999e4f58a1cf633b64763f02d88a2b73f7f4886fde0083917b9",
+      "signature": "GhsY6EuMeY3npWst44/omukleCiPyfD+m/qe/HUGpCF3u9sAAPMiBR937HRLc8dLB+lIN43dbWMeUzQHIPRnDg=="
+    },
+    "auto_enum_windows.py": {
+      "sha256": "905f1400b3d4ab05d7b808eb26c8a87f2cfd46c5b2c8b9bf3be18dc4f4fc738d",
+      "signature": "xhM/x22u2GfLsdqva+WpDmGVeAi8t/m1bh8dwnYSVPufRS+5TIREjcnB2ICJ5WWHnDgVq8KV85f4ARJ3yPrXDg=="
+    },
+    "browser_cred_extractor.py": {
+      "sha256": "3158d02196e3d4cdb58fd6ff685ba1440353e138e6076097cd6111c97432c8ff",
+      "signature": "akRFxI+wcIeqnEvMtWTC4M5j2u+lAROLJZoeaO2MuSxq4mPYcmqt01wW2w64etU1E4lQKoae2YzR5biOstTRBw=="
+    },
+    "capabilities_exploiter.py": {
+      "sha256": "d4cd680803e68ab2a7e33cd3250aaf8d37d5866250122ca361a8e6f2098f45cf",
+      "signature": "vfZIOytO2vE6YaQMEf9VcKqNmRuKst3OLVGA8mDxXL8+UodEEgYmJNd77V32ktRlU8Soic6ZpeiUaisQi78GCw=="
+    },
+    "cloud_integration.py": {
+      "sha256": "0f247d152993a14dc7c72f375599fe872246e83c95f295d8a5ada2a1d38703c4",
+      "signature": "2aYUVCApBYLLxWnyO26lRj3hynPbii/j5Xs0QOgsTV5d0tgSxTwzWB7tO+O7shQMjjuYtQVXTzAZWJTqsbLQDw=="
+    },
+    "cloud_recon.py": {
+      "sha256": "32980c5adcae2504c8ed043c11acc2beb9e4349b4197ac5272108d0e0b99cc1d",
+      "signature": "dStPniyI3OeavLWz9IbyauhgpsZssEFxFpPMYaMXO9mTgcHPDuTQg0XxOSILakkNAd7i0fTnloGbxMkauKVsCw=="
+    },
+    "command_queue.py": {
+      "sha256": "46070ae11145c608ee874f3cd3b2fd9f2bf0cc4edf1a757439631a89068a1447",
+      "signature": "Ik2a/psn/PTc8GTwp5UavcpIXotjcVi2iEn/ogO07gnMs5QsSRiKXMt2/oA8sfPdio/drZTEh6UqAV1Ihm2uCQ=="
+    },
+    "container_escape.py": {
+      "sha256": "090b4efa7e4a7f932d0554a0ac0850739d44f577de45ad76cf4f9d2051fffd37",
+      "signature": "dwwLu7PVsh3hUS4zZLudtW4n10X//KshE2Y5FRSG086w2Ik80cRvjVAXJ0XMHH3G+cb7wR5uNzpdu2QMTosZAQ=="
+    },
+    "cred_hunter.py": {
+      "sha256": "50dd654225091f1b2064c3510c0ca23425881b185dfa9bba54a9e146ff766297",
+      "signature": "Um5oCZy//6MEk4BsKRSW4Ndu3tuaPi3JhSRi24iGiKKDJuNOxpwJuw8cisHtop2DFL00vExM42dP8a4kJxKAAw=="
+    },
+    "data_exfiltrator.py": {
+      "sha256": "3078fc27a0e23bbfeeaaa5cfdbc8caee455a0d12efedc65378bdadfbeb5fb43f",
+      "signature": "RSwrrSJcGU8j+OMV1igsk4KYCV0ejdnXsDfqjuPPjIqr0yfBXb80MFXGqobWTKnh/+TcvfxRjzV6ZrN6ezFQDA=="
+    },
+    "database_enum.py": {
+      "sha256": "af92334772653a4659d8f584c5340a551ca24df5c31f2fd77f45f6f7a3034ca9",
+      "signature": "1fJsZ/WBN3U5bYm1R8ZlTXJieakCfBnDTdq2FZFlQAe1yn6jl2/lIWPieloSjoR4dg7mV9E7d5ZmphXt7LaPBQ=="
+    },
+    "dns_enum.py": {
+      "sha256": "b556c69530073a943d2c9287ff4d6f439ef06b2572918ba5129aa3d059eb7219",
+      "signature": "2g1AhHtbVmqATaVkbASn6LlG4apkn/to5x3X0ZTGJEKsHMRXoOveHkBG9ny40prw2zvIzWziMvXm+VlPf/MtAQ=="
+    },
+    "edr_evasion_suite.py": {
+      "sha256": "e7468284a5b6170240657511479bea984f0e906f052ffa2da80baa40f055234d",
+      "signature": "zuH62RgSc1HPSi7qAKhiDhUMYu25EybSo2AeEoAfebiHMJDE6jT7080H/iPXWLNl4tnMEf93cQvMtKogPFi2CA=="
+    },
+    "email_enum.py": {
+      "sha256": "24324a091d8da168950a0286039f341740146ae3d25c994cfb7815feb5d91ece",
+      "signature": "Fnyepdp8soabiBMAGKaX/ftDxeqsVkgQ/VI6kANjdgTrVEtYLpHAjj/5DAtXX8R6DCEB3CP9kLhQZauHkMuIAg=="
+    },
+    "etw_patcher.py": {
+      "sha256": "7d1cdc073d180af28641294e9c4789106ae8cbd5739474d3d3c8d4507096149d",
+      "signature": "l8U/eJWAlCRVCqPH8b2NItl7kCx9BmozVD2OK4bFFthvE3VUEtz8JkF/P42zYHpa6EsyYHuEXyitgpG25HarAw=="
+    },
+    "file_transfer_engine.py": {
+      "sha256": "a2fe59eea03f920e946ad55e904ce21af03c41a824755256179fa6ecd94ae3df",
+      "signature": "RIVgG0yiZKzpE+nLjxV9ECm+ipYDKd1IfhJqn0CRn6+igsOhFu8EKgcGQCD6CunIn/jtf1xHTiXNfVDyCS9LAA=="
+    },
+    "kernel_exploit_suggester.py": {
+      "sha256": "a7eb10ef2ce4acffc763b3109ad785b97d9340911ec4d7b099138bf8696d4ef1",
+      "signature": "hWZrAjWCglNbwaJWm4rOUtkL0fTpictT12md3pw1wRrEBS2wlIQhQrbE5cwZxsBSUVP6608us4zEv7gHJI2BAQ=="
+    },
+    "kernel_module_loader.py": {
+      "sha256": "54365141955b7fb7b34ccc7e635a0d8a7f03fcad2a18ca30b4d9d14fd92a2d4f",
+      "signature": "+bM/RVnW+eGAFA19hOYfNOKoqlRd9BfdFxNgizwxo8ZtqAeGluEglHT6V+bZnJAZyV+dadZP5/S7cmAHWnL9Bg=="
+    },
+    "lateral_mover.py": {
+      "sha256": "b204e837490b5ca9321c9d7afdf01196e8cf95ed5f26a63037a87c1a61f334c5",
+      "signature": "uppefn1xc8VS7l3X9rW/KsxNAgD9EUoSuQIN1iSzWRDK0B8jYlWwEqjyq4fVNCnhzBQOf761soIxAaS4eCd8Dg=="
+    },
+    "local_file_sharer.py": {
+      "sha256": "578f21d07d7ca48c557ad775cffaa17930661b2e961ab7f0d39228e3d55ce3e1",
+      "signature": "wnyGNEEPLBMR084n9rIB9+PqSBgb/9pguYzlmf7pm+ncerY1j4jLctrG9nYEFBV8eudCRXgmy93V8bAoSAOqBw=="
+    },
+    "log_cleaner.py": {
+      "sha256": "d9c97f03cc5e4acebe7a10c118ad5d9ea07a2f7fe81fc365200408ec91065c0a",
+      "signature": "jVXd9UF09m3BVTPz43WjlloZ+YLrWj1soZ/ISIVTdgrLayHklEVs1k3PVMbj9DTucfzQIkPiOxkib/Pfn9ArAA=="
+    },
+    "lsass_dumper.py": {
+      "sha256": "75d44dbc924ca97398ed817af6480e79149626816807d661046876ade515d903",
+      "signature": "inK3axDDFTUs7vRmYcySA3gWAzUETxWNu59B01+C0rTVVbEGC6Sk2hy/Hxx9JxwTw64bv9AxN9m1lYFVt0DMCA=="
+    },
+    "network_pivot_detector.py": {
+      "sha256": "928f4135c39434257b63b6f7f2f6eeff483f056806b38d59219120197b8a49d6",
+      "signature": "MNTED8x58Gp4SlONq0s0qdnNSduyJntteufMlnlyB3h04n8v9IRuviNDwe03BlUzzWLcBi4Ck2r73afpxnTWBA=="
+    },
+    "network_scout.py": {
+      "sha256": "6305e3ab9384b609ed51c7f86d04231dc61a4ec8e10c0c80845798e664f3214c",
+      "signature": "Nc4h5B5uZq3pdjbPrbTFnqvAb6qcfD0t6agpZez2+jy9tgtNLaJZ4oI7I8c6FIgELXmg8x9r2g9r1Kvq2K9nCg=="
+    },
+    "network_topology_mapper.py": {
+      "sha256": "52c8bb79ef5b081ca2602ea919a0d93ef5fefdc961138d89450cd127cb0febe5",
+      "signature": "AxihG9nkMWd8+t8F4C/umtJTiAqvIOz/UYclz10HyLQ/qRaATcP+ZpP+pLlDxJocn/UIQGCkOn2RJLPTebJSDQ=="
+    },
+    "ntds_extractor.py": {
+      "sha256": "415490cd03d87e6e9128b09f4740d87c5945f52690831496ad0496d2e12ec85c",
+      "signature": "SyCJBGcerhbUaRdmkJAzHkpYRO8Cado/qsjwVMU3BVglxhVRDVPul78wocZLh0zcD3n8Wjs61DVVOl066KaBBA=="
+    },
+    "ntlm_relay_automator.py": {
+      "sha256": "1bde374a55957ebee9362e3ae0b53e8acc504489a874a43a2b4acf13ad67d07a",
+      "signature": "RaNooSh0dvK4ulE/C8Kwq02gyRXThK51G2oCOLwIm7/OjWVDIh06Gum355jSSwlxHLP9klBjkne683muDfNyAg=="
+    },
+    "obfuscation_engine.py": {
+      "sha256": "42417b6b1bc02d543d215a2ee00ea45814c40633208949ebbb511054c4b939a2",
+      "signature": "BQhSKKm8nRtXBFlOU5ji1dIuspKk7QPI3T0MbSsqTivokVCYbE/kzKN1B66+zuctPrt2RpAUGmUwsv/XdnCUAg=="
+    },
+    "pass_the_hash.py": {
+      "sha256": "934f1e88887cbe6ca599569eb3cd96a98ad4bf14f678282c0e9e43b262ef157e",
+      "signature": "ECC/MV9ZsNrgGFTdT7U/IycZ2S9GNGvxd6Y7LVq3UtYpLgTUwyXnYVS36O+6khZGH7htmcDjFMYbvF30p4pADA=="
+    },
+    "persistence_check.py": {
+      "sha256": "d2c148c92cf82fdc8c4fb2c2d245dbf7338537f80aa3cc975956e0295067a73a",
+      "signature": "4hbN8deNY0yIdP7TqI6xqry4oQVgkIkt/UdyiY/tqxJ0PiDvUIi0msmbb6rCQ5DdOIXNTy5GDXkvM1jUqNy2DA=="
+    },
+    "persistence_engine.py": {
+      "sha256": "1dbee4a53040daf7644f2277911da02e12770b1a2cbc45cfc0bbd59fcef688e0",
+      "signature": "f2IoL9+vI9r9JQwXi7DIo7GXlypcAYSdcwemqG+DGnjDQXopqjg7C7r+hg1nWr/3hrzlCLmg+6kp3L6G3YcKAA=="
+    },
+    "persistence_implanter.py": {
+      "sha256": "c343df31611e2905205c29fa54e3832f207c3588f82e4cc2a5743ca31c515dea",
+      "signature": "QPSdCnpgjHsPvBoyg2pcncyRxBYyvEXWexf92TwfBjRQ+jyHyeMTf9cGlpViwEQze2Hhmqtta6uf1cL0LduvAA=="
+    },
+    "port_sniffer.py": {
+      "sha256": "fdbe34fa6a3a0b15b6ddd103cb98ab1ce241bc69faddfddf80c41998086db9cd",
+      "signature": "8L2LP/gH8Iq8QpGdK/vxAizOuNZtap03Fbf45b69buK8tHyj5sjaUiwRYO7M8C/qeuLLwOfyON3UdYCxy4tnAg=="
+    },
+    "privesc_scanner.py": {
+      "sha256": "66d7e28a6c7f99cd49076ddc63d3dfa2652d331210b63a71b40760d83a004c58",
+      "signature": "YY+nF9tj3AybR5msVvWEc576pH4MXT7Jl1oBOM1r2gqiDQOaQjBeo8CMuc2k+GrHi41SYbErX0Qux2lw+jneCg=="
+    },
+    "process_injection_suite.py": {
+      "sha256": "66e4ae163e08c5ae7de4d1395a494831b52c98e730b56e3036f15ed5da4ed59d",
+      "signature": "TW4GUTxiGTtJCugT5i0xOTJCgFbbPdeN6X04kg0M8KGtA+yDiysPLjP6vgU2APLcBimWzTRr0g3KAf7UWxLsDA=="
+    },
+    "psexec_automator.py": {
+      "sha256": "4ddd4b1068c876ceb7af912e87aacdfbfeab4ed14c25fe3e96335e51776d6d9c",
+      "signature": "yaPf+P75Xw1IgzeEI+L1MaON34yeGlWc1RZ8JlIrnKZQm6WhqM6Sbv7SO9UOC3cTIdfHwP8MnaBhv/o04F+bAQ=="
+    },
+    "rdp_pivot.py": {
+      "sha256": "3f3aa8a314e859725439069114815a4b127ffc838d76f3e00777d8b5c8921702",
+      "signature": "hyTj0njZQff3no6wWagov9yOsaHmmqNnbRy0HEiT3W9qn4d0ywbANoXpV8Ut9RUS5hF/GI1zauWoZ2pBZHZ5AQ=="
+    },
+    "reverse_shell_generator.py": {
+      "sha256": "02baf5aed90ff8186f6441483e4cf0b0887e69e81c99d85b8e5e943dc621fa8c",
+      "signature": "r4CbLHF3WWKZLVmriVrhwp9IH/UA0KkVD73rWBHxXYmSG2RYzXLvMivVmGMNLQUnOIxgp8yEW1dVfszWC/esBQ=="
+    },
+    "risk_scoring_engine.py": {
+      "sha256": "149135079876ef8f7780fec1b4923b217cfd265c016a0d01e81b4de9a681c560",
+      "signature": "8jZtDEqEfv4wTnNh4XqHI7lUnayqIQsEDuG3wfPGHnPu713yJhOOQT7HSMlgi10XGmeRIfKPYnybRDDMynBMAg=="
+    },
+    "sam_hive_extractor.py": {
+      "sha256": "c319a7cc26f48069603347f61c5aa54905be92053f21cc29bbeb01d07589d50a",
+      "signature": "SfdOjkYRk/uKr6+RuhM1Two6nydwlffY4LsOtw31E3xvpTpVNyTUTE/RUZCDZAl7j3huZgCU3nBKECRnczD0AA=="
+    },
+    "smart_tty_upgrade.py": {
+      "sha256": "c5a4362639df7c109160682e89d31ab02e7298f47c9e4644d65642f267879567",
+      "signature": "FKwpkzFKmnDaVWO/yyrdFqX1nm14HRw5HnHTKsNWZ3N4TCmeAU+Ilh0X4xkM+ymtDw0cmUimWLZWYDNkzlwHAw=="
+    },
+    "smb_exploiter.py": {
+      "sha256": "b913e2f8285688d5a8ca96878c2ae3b2069691b45eef60e2e245ef29f2ca42d6",
+      "signature": "gKI5yyNE+pAAeI7mUHUUyGbbL6DNzWM1+ej4ObOd6y0ahPHsOQsVMQ7t5nF6niQwwvSOcCwUk/iF2VNlR3ZgBg=="
+    },
+    "ssh_enum.py": {
+      "sha256": "10ac60862e414b1e8034e9e785a3610eab5152106b7694f902da44d6effc9314",
+      "signature": "IhZ8u9Ggo2uOgFj2Ci8rNMRo1PzfTM1TtO0cjeMiFN+rY2PE2lcDsSYxQVuCNlpFkGGU6gM4dv4w7Cqyb3G2Cg=="
+    },
+    "ssh_pivot_automator.py": {
+      "sha256": "bce9fa2fc424215d2b22e34a4f4d0842f13a01fd6b6f45ef0de2aed4140e25e9",
+      "signature": "V45I3p4L4lXSeuJLzLzr8nVOIq91FkDYH8+2pIWWHkNCl3Z2l7quQXpSg1Dlwk2RJIVdk2dq/EksM2klv6NXDA=="
+    },
+    "sudo_abuse_suite.py": {
+      "sha256": "10efe9621c5f2c046a6bc50d8988631febdd2b4cd184c064cff7b4d0fac27e50",
+      "signature": "HhjKpf5k9NEjkp9R7nOrWwvO79XD/AkqSxZJCgD+66O6oGqe5y7p4hcurp/iVGuLcko7OITB65vp9YivCndWAw=="
+    },
+    "timestomper.py": {
+      "sha256": "0085f1b22f3aa7c29877f0f7d706e22224ff4df66a0d1ed5d28434742974a915",
+      "signature": "mDKrP7id8sKL+H6YZx6U9D942jjN/eCLYqMrwdaeugzh7OOZkz9IiesV7diMXt6AvNfAoGgKiBKATszQgGwfCw=="
+    },
+    "token_impersonator.py": {
+      "sha256": "3c9a67ffd0cec5f02b67fb5f126912c8b0623afc81bd6ed6b35f45e3208cff33",
+      "signature": "Yb4zVoAkijYhsD+ozNgCBomI4pgV/F1uTSa9CxSR7JDZGPH4Yp4STKaiX6lZqzLTgdzTA8mgysQ9RDkvQ59BAA=="
+    },
+    "uac_bypass_suite.py": {
+      "sha256": "fa3a71eb476a7be1e1ca7bdaba6c254964062b298909a6b8a8aa5d01ce48cc25",
+      "signature": "l3GBbZh+R52hKI4gSFs1Kku3pm3HTZUmDR4vgc/6aUjU1gpdakDgIGp4rtpLKADyK6wkTaFki0fJH5GqSNGXDQ=="
+    },
+    "vault_cred_extractor.py": {
+      "sha256": "72e1b9d5bd414b0b60b655dbaca2bf0157ba01d1baef41c29049b769ad6b4c7b",
+      "signature": "KstZC8UdCZAnR2A+xksHTcZ1L8vC52bgPIOIWFeLew7jHERdikwPlXFwNz51qO4EJVji9ThpEmojRobSKiz2Aw=="
+    },
+    "web_app_enum.py": {
+      "sha256": "c130f4547b5d9bf25ecfbcd98aae28b532e312ec3214ce2df98c76c18dc72325",
+      "signature": "V9uxJ9hJPQXOV4veyXF5tre7apdisKnyYk482dGMPO8DB/6MLwZhYRI7PxQ1BBtQEF6WGfYUMhdkhJdSa620DQ=="
+    },
+    "windows_kernel_exploit.py": {
+      "sha256": "f3319bdc563aaed3c8e0185b7352cfb9180f8e934b63cd0aed2c247477496629",
+      "signature": "4E/LlZSUbTQ64iCBq/zhiPBktRysUqf1fawqNJno+GaqdDfFGVJMhvSGXb/3fWaeQ+IjogrSoxvoyBv4DBGfAg=="
+    },
+    "windows_privesc_automator.py": {
+      "sha256": "3bca9a13e6f15116e18607862d6b6f0b69620748670d8e51e63e9e1530f421d4",
+      "signature": "uQX4m6zB+3gT1eDju19i4zs7uYx3szWvdMwqAoRfmZQ9FouTZbKHQX0tNoEThrcP1FPxPuKunER0OIWSyNDTAA=="
+    },
+    "wmi_executor.py": {
+      "sha256": "f9d9648437f816e2fe9abc3f4d673e45cc8025a89f2ef358da2b67ca689bf192",
+      "signature": "oStuTpP5FQJNEeVYBCKMONkU8JQukYdcS5Fu4nynmrgfTDY1AmueVKQrWtH4dJ+kf/d0f+SUHTPlMbcAkErQCQ=="
+    }
+  },
+  "signature": "ed25519",
+  "version": 1
+}

@@ -13,11 +13,11 @@ Usage:
     print(svc.by_service("ssh"))
 """
 
-import datetime
 import json
 import uuid
 from pathlib import Path
 from typing import Dict, List, Optional
+from core.timeutil import utcnow
 
 
 # Common port → service name map
@@ -56,7 +56,7 @@ class Service:
         self.banner    = banner[:200] if banner else ''
         self.state     = state
         self.interest  = self.service.lower() in HIGH_INTEREST
-        self.discovered= datetime.datetime.utcnow().isoformat()
+        self.discovered= utcnow().isoformat()
 
     @property
     def label(self) -> str:

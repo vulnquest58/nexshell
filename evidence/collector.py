@@ -14,10 +14,12 @@ import os
 import io
 import json
 import hashlib
+import logging
 import zipfile
-import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+logger = logging.getLogger('nexshell.evidence')
 
 try:
     from db import get_db
@@ -27,8 +29,53 @@ except ImportError:
     _DB_AVAILABLE = False
 
 from models import Evidence
+from core.timeutil import utcnow
 
 EVIDENCE_DIR = Path.home() / '.nexshell' / 'evidence'
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  STORED EVIDENCE  — a row reloaded from the database
+# ══════════════════════════════════════════════════════════════════════════════
+
+class StoredEvidence:
+    """A persisted evidence row.
+
+    ``models.Evidence`` exposes ``sha256`` and ``id`` as *computed read-only
+    properties* (hash of the in-memory content). Reloading a row into it raised
+    ``AttributeError`` while setting those names, which a bare ``except``
+    swallowed — so every restart silently emptied the evidence store and export
+    bundles came out with zero items.
+
+    This wrapper keeps the recorded hash verbatim (chain of custody must reflect
+    what was captured, not what survived truncation) while offering the same
+    surface the rest of the module uses.
+    """
+
+    __slots__ = ('id', 'type', 'sha256', 'data_text', 'host', 'session_id',
+                 'operator', 'filename', 'note', 'ts', 'data')
+
+    def __init__(self, row: Dict[str, Any]):
+        self.id         = str(row.get('id') or '')
+        self.type       = str(row.get('type') or 'unknown')
+        self.sha256     = str(row.get('sha256') or '')
+        self.data_text  = str(row.get('data_text') or '')
+        self.host       = str(row.get('host') or '')
+        self.session_id = int(row.get('session_id') or 0)
+        self.operator   = str(row.get('operator') or '')
+        self.filename   = str(row.get('filename') or '')
+        self.note       = str(row.get('note') or '')
+        self.ts         = str(row.get('ts') or '')
+        self.data       = b''
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            'id': self.id, 'type': self.type, 'sha256': self.sha256,
+            'host': self.host, 'session_id': self.session_id,
+            'operator': self.operator, 'filename': self.filename,
+            'note': self.note, 'ts': self.ts,
+            'data_preview': self.data_text[:200] if self.data_text else '',
+        }
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -59,7 +106,7 @@ class EvidenceCollector:
             host=host,
             session_id=session_id,
             operator=operator,
-            filename=f"cmd_{datetime.datetime.utcnow():%Y%m%d_%H%M%S}.txt",
+            filename=f"cmd_{utcnow():%Y%m%d_%H%M%S}.txt",
             note=note or command[:80],
         )
         return self._store(e)
@@ -94,7 +141,7 @@ class EvidenceCollector:
             host=host,
             session_id=session_id,
             operator=operator,
-            filename=f"{ev_type}_{datetime.datetime.utcnow():%Y%m%d_%H%M%S}.txt",
+            filename=f"{ev_type}_{utcnow():%Y%m%d_%H%M%S}.txt",
             note=note,
         )
         return self._store(e)
@@ -152,15 +199,16 @@ class EvidenceCollector:
             return
         try:
             db = get_db()
-            if hasattr(db, 'list_evidence'):
-                for row in db.list_evidence():
-                    e = Evidence(type=row.get('type', 'unknown'))
-                    for k, v in row.items():
-                        if hasattr(e, k):
-                            setattr(e, k, v)
-                    self._items[e.id] = e
-        except Exception:
-            pass
+            if not hasattr(db, 'list_evidence'):
+                return
+            for row in db.list_evidence():
+                record = StoredEvidence(row)
+                if record.id:
+                    self._items[record.id] = record
+        except Exception as exc:
+            # Never silently: an empty evidence store after a restart is a
+            # chain-of-custody failure, not a cosmetic issue.
+            logger.error("could not reload evidence from the database: %s", exc)
 
     # ── Export ────────────────────────────────────────────────────────────────
 
@@ -170,7 +218,7 @@ class EvidenceCollector:
         Each file is named by its SHA256 for integrity verification.
         """
         manifest = {
-            'exported': datetime.datetime.utcnow().isoformat(),
+            'exported': utcnow().isoformat(),
             'count':    len(self._items),
             'items':    [e.to_dict() for e in self._items.values()],
         }
@@ -189,6 +237,101 @@ class EvidenceCollector:
                 zf.writestr(f"meta/{e.sha256[:16]}.json",
                              json.dumps(e.to_dict(), indent=2))
         return str(out)
+
+    # ── Signed export ─────────────────────────────────────────────────────────
+
+    def export_signed_bundle(self, output_path: str,
+                             operator: str = '',
+                             extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Export evidence and *sign* the bundle with the operator key.
+
+        The ZIP is written as usual, then a detached ``MANIFEST.sig`` is created:
+        an Ed25519 signature over ``"<zip-name>:<sha256-of-zip>"``. A recipient
+        holding the operator's public key can prove the bundle was produced by
+        that operator and has not been altered since — which is what makes an
+        evidence package admissible rather than merely convenient.
+
+        Also records the audit-chain head inside the manifest, pinning the
+        tamper-evident log at delivery time.
+
+        Returns ``{path, sha256, signature, signed, ...}``.
+        """
+        bundle_path = Path(self.export_bundle(output_path))
+
+        # Attach a manifest supplement *before* hashing, so the signature covers
+        # the audit head and operator identity.
+        head = self._audit_head()
+        supplement = {
+            'operator': operator,
+            'exported': utcnow().isoformat(),
+            'bundle':   bundle_path.name,
+            'audit_head': head.get('fingerprint', ''),
+            'audit_entries': head.get('entries', 0),
+            'extra':    extra or {},
+        }
+        try:
+            with zipfile.ZipFile(bundle_path, 'a') as zf:
+                zf.writestr('BUNDLE.json', json.dumps(supplement, indent=2))
+        except Exception:
+            logger.debug("could not append BUNDLE.json to %s", bundle_path)
+
+        digest = hashlib.sha256(bundle_path.read_bytes()).hexdigest()
+        result: Dict[str, Any] = {
+            'path': bundle_path,
+            'filename': bundle_path.name,
+            'sha256': digest,
+            'signed': False,
+            'audit_head': supplement['audit_head'],
+            'entries': len(self._items),
+        }
+
+        try:
+            from core import integrity
+            private_key = integrity.load_private_key()
+            signature = integrity.sign_message(
+                private_key, f"{bundle_path.name}:{digest}"
+            )
+            sig_path = bundle_path.with_suffix(bundle_path.suffix + '.sig')
+            sig_path.write_text(json.dumps({
+                'algorithm': 'ed25519',
+                'subject':   f"{bundle_path.name}:{digest}",
+                'signature': signature,
+                'operator':  operator,
+                'ts':        supplement['exported'],
+            }, indent=2), encoding='utf-8')
+            result.update({'signed': True, 'signature': signature,
+                           'signature_file': str(sig_path)})
+        except Exception as exc:
+            # Unsigned is still a valid export; the caller reports the difference.
+            result['sign_error'] = str(exc)
+            logger.warning("evidence bundle not signed: %s", exc)
+
+        if result['signed']:
+            try:
+                from core.event_bus import bus
+                bus.emit('evidence.exported', operator=operator,
+                         bundle=bundle_path.name, signed=True,
+                         severity='success',
+                         message=f"Signed evidence bundle {bundle_path.name} "
+                                 f"({result['entries']} items)")
+            except Exception:
+                pass
+        return result
+
+    @staticmethod
+    def _audit_head() -> Dict[str, Any]:
+        """Best-effort audit-chain head for bundle pinning."""
+        try:
+            from db import get_db
+            from c2.audit import AuditTrail, head_fingerprint
+            trail = AuditTrail(get_db())
+            head = trail.head_hash()
+            return {'head_hash': head,
+                    'fingerprint': head_fingerprint(head),
+                    'entries': trail.count()}
+        except Exception:
+            return {}
+
 
     # ── Display ───────────────────────────────────────────────────────────────
 

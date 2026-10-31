@@ -463,15 +463,48 @@ class TransferEngine:
                 duration_ms=duration_ms, error=error,
             )
 
-        # Verify integrity
+        bytes_transferred = 0
+        if local_path and os.path.isfile(local_path):
+            try:
+                bytes_transferred = os.path.getsize(local_path)
+            except OSError:
+                bytes_transferred = 0
+
         checksum_local = ""
         checksum_remote = ""
         checksum_match = False
 
-        if verify_integrity and direction == "download" and local_path:
-            checksum_remote = IntegrityChecker.remote_sha256(exec_fn, session, remote_path)
-            # Local checksum would be done after fetch — placeholder
-            checksum_local = ""
+        if verify_integrity:
+            local_sha = IntegrityChecker.local_sha256(local_path) if local_path else ""
+            remote_sha = (IntegrityChecker.remote_sha256(exec_fn, session, remote_path)
+                          if remote_path else "")
+            if local_sha and remote_sha:
+                checksum_local = local_sha
+                checksum_remote = remote_sha
+                checksum_match = local_sha == remote_sha
+            else:
+                local_md5 = IntegrityChecker.local_md5(local_path) if local_path else ""
+                remote_md5 = (IntegrityChecker.remote_md5(exec_fn, session, remote_path)
+                              if remote_path else "")
+                if local_md5 and remote_md5:
+                    checksum_local = local_md5
+                    checksum_remote = remote_md5
+                    checksum_match = local_md5 == remote_md5
+
+            if checksum_local and checksum_remote and not checksum_match:
+                return TransferResult(
+                    success=False,
+                    method=method.name,
+                    direction=direction,
+                    local_path=local_path,
+                    remote_path=remote_path,
+                    bytes_transferred=bytes_transferred,
+                    checksum_local=checksum_local,
+                    checksum_remote=checksum_remote,
+                    checksum_match=False,
+                    duration_ms=duration_ms,
+                    error="Checksum mismatch after transfer",
+                )
 
         return TransferResult(
             success=True,
@@ -479,6 +512,7 @@ class TransferEngine:
             direction=direction,
             local_path=local_path,
             remote_path=remote_path,
+            bytes_transferred=bytes_transferred,
             duration_ms=duration_ms,
             checksum_local=checksum_local,
             checksum_remote=checksum_remote,
@@ -535,7 +569,7 @@ class FileTransferEngine(NexPlugin):
                 lhost = a.split("=", 1)[1]
             elif a.startswith("--lport="):
                 try: lport = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
             elif a.startswith("--method="):
                 method_name = a.split("=", 1)[1]
             elif a == "--stealth":

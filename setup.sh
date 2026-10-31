@@ -48,21 +48,30 @@ detect_os() {
 }
 
 # ── Check Python ─────────────────────────────────────────────────────────────
+# Must match `requires-python = ">=3.9"` in pyproject.toml.
+MIN_MAJOR=3
+MIN_MINOR=9
+
 check_python() {
     if command -v python3 &>/dev/null; then
         PYTHON=$(command -v python3)
         VER=$($PYTHON -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
         MAJOR=$(echo $VER | cut -d. -f1)
         MINOR=$(echo $VER | cut -d. -f2)
-        if [ "$MAJOR" -ge 3 ] && [ "$MINOR" -ge 6 ]; then
+        if [ "$MAJOR" -gt "$MIN_MAJOR" ] || { [ "$MAJOR" -eq "$MIN_MAJOR" ] && [ "$MINOR" -ge "$MIN_MINOR" ]; }; then
             success "Python $VER found at $PYTHON"
             return 0
         fi
     fi
-    error "Python 3.6+ required. Please install it first."
+    error "Python ${MIN_MAJOR}.${MIN_MINOR}+ required. Please install it first."
 }
 
 # ── Install (Linux/macOS) ─────────────────────────────────────────────────────
+# The platform is a package tree: core/, db/, plugins/, web/ and friends are
+# imported by nexshell.py at runtime. Copying only modules/ produced an
+# installation where the plugin registry and the database layer were missing.
+PACKAGE_DIRS="agents c2 config core db evidence inventory knowledge models modules operations payloads plugins reports services vault web tools"
+
 install_unix() {
     info "Installing NexShell to $INSTALL_DIR..."
 
@@ -74,10 +83,20 @@ install_unix() {
         SUDO=""
     fi
 
-    # Copy modules directory
+    # Copy the full package tree
+    $SUDO rm -rf "$MODULES_DEST"
     $SUDO mkdir -p "$MODULES_DEST"
-    $SUDO cp -r "$REPO_DIR/modules/" "$MODULES_DEST/"
-    $SUDO cp -r "$REPO_DIR/payloads/" "$MODULES_DEST/" 2>/dev/null || true
+    for dir in $PACKAGE_DIRS; do
+        if [ -d "$REPO_DIR/$dir" ]; then
+            $SUDO cp -r "$REPO_DIR/$dir" "$MODULES_DEST/"
+        fi
+    done
+
+    # Copy the entry points and metadata
+    $SUDO cp "$REPO_DIR/nexshell.py"     "$MODULES_DEST/nexshell.py"
+    $SUDO cp "$REPO_DIR/nexshell_c2.py"  "$MODULES_DEST/nexshell_c2.py"
+    $SUDO cp "$REPO_DIR/pyproject.toml"  "$MODULES_DEST/pyproject.toml" 2>/dev/null || true
+    $SUDO cp "$REPO_DIR/README.md"       "$MODULES_DEST/README.md"      2>/dev/null || true
 
     # Create wrapper script
     $SUDO tee "$BINARY" > /dev/null << EOF
@@ -87,8 +106,6 @@ cd "$MODULES_DEST"
 exec python3 "$MODULES_DEST/nexshell.py" "\$@"
 EOF
 
-    # Copy main script
-    $SUDO cp "$REPO_DIR/nexshell.py" "$MODULES_DEST/nexshell.py"
     $SUDO chmod +x "$BINARY"
     $SUDO chmod +x "$MODULES_DEST/nexshell.py"
 
@@ -97,6 +114,7 @@ EOF
     info "Run: ${CYAN}nexshell${NC}"
     info "Run: ${CYAN}nexshell --help${NC}"
     info "Run: ${CYAN}nexshell -a${NC}  (show all payloads)"
+    info "C2:  ${CYAN}pip install -e \"$MODULES_DEST[c2]\"${NC} then ${CYAN}python -m c2.server${NC}"
 }
 
 # ── Windows instructions ──────────────────────────────────────────────────────

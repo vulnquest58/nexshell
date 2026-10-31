@@ -47,6 +47,7 @@ from dataclasses import dataclass, asdict
 from typing import List, Dict, Optional, Any
 from datetime import datetime
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
 # ── Project paths ────────────────────────────────────────────────────────────
 _PLUGIN_DIR  = os.path.dirname(os.path.abspath(__file__))
@@ -187,7 +188,7 @@ class S3Backend:
             bytes_uploaded=len(data) if success else 0,
             remote_url=presigned_url.split("?")[0],
             error="" if success else f"HTTP {status}: {resp[:100]}",
-            timestamp=datetime.utcnow().isoformat(),
+            timestamp=utcnow().isoformat(),
         )
 
 
@@ -207,7 +208,7 @@ class AzureBlobBackend:
             bytes_uploaded=len(data) if success else 0,
             remote_url=sas_url.split("?")[0],
             error="" if success else f"HTTP {status}: {resp[:100]}",
-            timestamp=datetime.utcnow().isoformat(),
+            timestamp=utcnow().isoformat(),
         )
 
 
@@ -223,7 +224,7 @@ class GCSBackend:
             bytes_uploaded=len(data) if success else 0,
             remote_url=signed_url.split("?")[0],
             error="" if success else f"HTTP {status}: {resp[:100]}",
-            timestamp=datetime.utcnow().isoformat(),
+            timestamp=utcnow().isoformat(),
         )
 
 
@@ -240,7 +241,7 @@ class CustomHTTPBackend:
             bytes_uploaded=len(data) if success else 0,
             remote_url=endpoint_url,
             error="" if success else f"HTTP {status}: {resp[:100]}",
-            timestamp=datetime.utcnow().isoformat(),
+            timestamp=utcnow().isoformat(),
         )
 
 
@@ -304,7 +305,7 @@ class DiscordNotifier:
                 "title": title,
                 "description": message,
                 "color": 16711680,   # red
-                "footer": {"text": f"NexShell v2.0 — {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}"},
+                "footer": {"text": f"NexShell v2.0 — {utcnow().strftime('%Y-%m-%d %H:%M UTC')}"},
             }],
         }
         success, status, resp = HTTPUploader.post_json(webhook_url, payload)
@@ -334,7 +335,7 @@ class SlackNotifier:
                 {
                     "type": "context",
                     "elements": [
-                        {"type": "mrkdwn", "text": f"NexShell v2.0 | {datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')}"}
+                        {"type": "mrkdwn", "text": f"NexShell v2.0 | {utcnow().strftime('%Y-%m-%d %H:%M UTC')}"}
                     ],
                 },
             ]
@@ -480,7 +481,7 @@ class CloudIntegration(NexPlugin):
 
         if tg_token and tg_chat:
             sections.append("\n[*] Sending Telegram notification...")
-            msg = message or f"NexShell: Operation active — {datetime.utcnow().strftime('%H:%M UTC')}"
+            msg = message or f"NexShell: Operation active — {utcnow().strftime('%H:%M UTC')}"
             result = TelegramNotifier.send(tg_token, tg_chat, msg)
             notif_results.append(result)
             icon = "✅" if result.success else "❌"
@@ -488,7 +489,7 @@ class CloudIntegration(NexPlugin):
 
         if dc_webhook:
             sections.append("\n[*] Sending Discord notification...")
-            msg = message or f"NexShell: Operation active — {datetime.utcnow().strftime('%H:%M UTC')}"
+            msg = message or f"NexShell: Operation active — {utcnow().strftime('%H:%M UTC')}"
             result = DiscordNotifier.send(dc_webhook, msg)
             notif_results.append(result)
             icon = "✅" if result.success else "❌"
@@ -496,7 +497,7 @@ class CloudIntegration(NexPlugin):
 
         if sl_webhook:
             sections.append("\n[*] Sending Slack notification...")
-            msg = message or f"NexShell: Operation active — {datetime.utcnow().strftime('%H:%M UTC')}"
+            msg = message or f"NexShell: Operation active — {utcnow().strftime('%H:%M UTC')}"
             result = SlackNotifier.send(sl_webhook, msg)
             notif_results.append(result)
             icon = "✅" if result.success else "❌"

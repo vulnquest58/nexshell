@@ -9,9 +9,9 @@ import os
 import json
 import time
 import threading
-import datetime
 import platform
 from typing import Optional, Dict, Any
+from core.timeutil import utcnow
 
 IS_WINDOWS = os.name == 'nt'
 
@@ -46,7 +46,7 @@ class SessionSnapshot:
     def __init__(self, session_id: int, host: str):
         self.session_id  = session_id
         self.host        = host
-        self.created_at  = datetime.datetime.utcnow().isoformat()
+        self.created_at  = utcnow().isoformat()
         self.state: Dict[str, Any] = {
             'session_id':  session_id,
             'host':        host,
@@ -69,7 +69,7 @@ class SessionSnapshot:
         return self
 
     def add_note(self, note: str):
-        self.state['notes'].append({'ts': datetime.datetime.utcnow().isoformat(), 'text': note})
+        self.state['notes'].append({'ts': utcnow().isoformat(), 'text': note})
         # Persist to DB
         if _DB_AVAILABLE and _get_db:
             try:
@@ -96,7 +96,7 @@ class SessionSnapshot:
 
     def save(self) -> str:
         """Persist snapshot to JSON file AND to SQLite DB."""
-        self.state['saved_at'] = datetime.datetime.utcnow().isoformat()
+        self.state['saved_at'] = utcnow().isoformat()
         # 1) JSON file (legacy / backup)
         with open(self._path, 'w') as f:
             json.dump(self.state, f, indent=2)

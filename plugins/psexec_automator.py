@@ -754,7 +754,7 @@ class PsExecAutomator(NexPlugin):
             elif a.startswith('--timeout='):
                 try:
                     timeout = int(a.split('=', 1)[1])
-                except:
+                except Exception:
                     pass
             elif a == '--stealth':
                 stealth = True

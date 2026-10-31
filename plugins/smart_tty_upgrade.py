@@ -375,10 +375,10 @@ class SmartTTYUpgrade(NexPlugin):
                 opsec_mode = True
             elif a.startswith("--rows="):
                 try: rows = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
             elif a.startswith("--cols="):
                 try: cols = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
 
         self.info("Smart TTY Upgrade Engine v2.0 started")
         sections = []

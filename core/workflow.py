@@ -21,11 +21,11 @@ CLI:
 
 import uuid
 import json
-import datetime
 import threading
 import logging
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
+from core.timeutil import utcnow
 
 logger = logging.getLogger('nexshell.workflow')
 
@@ -128,7 +128,7 @@ class Workflow:
 
     def _execute(self, session):
         self.status     = self.RUNNING
-        self.started_at = datetime.datetime.utcnow().isoformat()
+        self.started_at = utcnow().isoformat()
         logger.info(f"Workflow '{self.name}' started [{self.id}]")
 
         completed_names = set()
@@ -149,7 +149,7 @@ class Workflow:
                     continue
 
             step.status     = Step.RUNNING
-            step.started_at = datetime.datetime.utcnow().isoformat()
+            step.started_at = utcnow().isoformat()
             logger.info(f"  Step '{step.name}' running...")
 
             try:
@@ -191,15 +191,15 @@ class Workflow:
                     step.on_failure(e)
                 if self.stop_on_failure:
                     self.status     = self.FAILED
-                    self.finished_at= datetime.datetime.utcnow().isoformat()
+                    self.finished_at= utcnow().isoformat()
                     logger.warning(f"Workflow '{self.name}' aborted on failure")
                     return
 
-            step.finished_at = datetime.datetime.utcnow().isoformat()
+            step.finished_at = utcnow().isoformat()
 
         any_failed = any(s.status == Step.FAILED for s in self.steps)
         self.status      = self.FAILED if any_failed else self.COMPLETED
-        self.finished_at = datetime.datetime.utcnow().isoformat()
+        self.finished_at = utcnow().isoformat()
         logger.info(f"Workflow '{self.name}' finished: {self.status}")
 
         # Emit event

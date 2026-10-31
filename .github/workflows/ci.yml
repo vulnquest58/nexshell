@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.9", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[c2,dev]"
+
+      - name: Compile
+        run: python -m compileall -q -x "payloads[\\/].*" .
+
+      - name: Dashboard asset syntax (JS parses under Node)
+        run: node --check web/templates/assets/app.js
+
+      - name: Test
+        run: python -W error::ResourceWarning -W error::DeprecationWarning -m unittest discover -s tests -t . -v
+
+      - name: Verify signed artifact manifests
+        run: |
+          python -m core.integrity verify plugins
+          python -m core.integrity verify payloads --recursive \
+            --patterns "*.py,*.sh,*.ps1,*.php,*.asp,*.aspx,*.jsp,*.rb,*.pl,*.lua,*.go,*.txt,*.sct,*.vbs" \
+            --manifest MANIFEST.json
+
+  package:
+    name: wheel contents
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Build wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel
+
+      - name: Assert control-plane assets ship in the wheel
+        run: |
+          python - <<'PY'
+          import glob, sys, zipfile
+
+          wheel = glob.glob("dist/*.whl")[0]
+          with zipfile.ZipFile(wheel) as archive:
+              names = archive.namelist()
+
+          required = [
+              "web/templates/index.html",
+              "web/templates/assets/app.css",
+              "web/templates/assets/app.js",
+          ]
+          missing = [path for path in required
+                     if not any(name.endswith(path) for name in names)]
+          plugins = [name for name in names
+                     if name.startswith("plugins/") and name.endswith(".py")]
+
+          if missing:
+              sys.exit(f"missing from wheel: {missing}")
+          if len(plugins) < 50:
+              sys.exit(f"only {len(plugins)} plugins packaged")
+          print(f"OK: {len(plugins)} plugins and all dashboard assets packaged")
+          PY

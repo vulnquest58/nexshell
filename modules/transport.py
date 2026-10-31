@@ -12,7 +12,7 @@ import threading
 import tempfile
 import subprocess
 import shutil
-from datetime import datetime, timedelta
+from datetime import datetime
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -21,31 +21,26 @@ from datetime import datetime, timedelta
 
 def _generate_self_signed_cert(cert_path: str, key_path: str,
                                 cn: str = 'nexshell') -> bool:
-    """
-    Generate a self-signed TLS cert using openssl CLI (available on Linux/macOS/WSL).
-    Falls back to a pre-baked PEM if openssl is not found.
-    """
-    if shutil.which('openssl'):
-        try:
-            subj = f'/CN={cn}/O=NexShell/OU=RedTeam/C=XX'
-            subprocess.run([
-                'openssl', 'req', '-x509', '-newkey', 'rsa:4096',
-                '-keyout', key_path, '-out', cert_path,
-                '-days', '365', '-nodes', '-subj', subj,
-                '-addext', 'subjectAltName=IP:0.0.0.0,DNS:localhost',
-            ], check=True, capture_output=True)
-            return True
-        except subprocess.CalledProcessError:
-            pass
+    """Generate a self-signed TLS certificate using the openssl CLI.
 
-    # Fallback: write a tiny embedded test cert (dev only, NOT for production)
-    # Real ops should always provide their own cert.
-    _FALLBACK_CERT = """-----BEGIN CERTIFICATE-----
-MIICpDCCAYwCCQDU7pQ4EI7x5TANBgkqhkiG9w0BAQsFADAUMRIwEAYDVQQDDAlu
-ZXhzaGVsbDAeFw0yNDAxMDEwMDAwMDBaFw0yNTAxMDEwMDAwMDBaMBQxEjAQBgNV
-BAMMCXNlbGZzaWduMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0000
------END CERTIFICATE-----"""
-    return False   # signal: use plain TCP
+    Returns True on success. There is deliberately no embedded "test"
+    certificate: shipping a fixed key pair inside a C2 framework would let any
+    third party decrypt or impersonate the listener, so a missing openssl is a
+    hard failure that the caller reports to the operator.
+    """
+    if not shutil.which('openssl'):
+        return False
+    try:
+        subj = f'/CN={cn}/O=NexShell/OU=RedTeam/C=XX'
+        subprocess.run([
+            'openssl', 'req', '-x509', '-newkey', 'rsa:4096',
+            '-keyout', key_path, '-out', cert_path,
+            '-days', '365', '-nodes', '-subj', subj,
+            '-addext', 'subjectAltName=IP:0.0.0.0,DNS:localhost',
+        ], check=True, capture_output=True)
+        return True
+    except (subprocess.CalledProcessError, OSError):
+        return False
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -92,12 +87,12 @@ class TLSListener:
             'ECDHE-ECDSA-CHACHA20-POLY1305:'
             'ECDHE-RSA-CHACHA20-POLY1305'
         )
+        # A server never validates its own certificate; peer verification is a
+        # separate opt-in via verify_client / CERT_REQUIRED.
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_REQUIRED if self.verify else ssl.CERT_NONE
         if self.verify:
-            ctx.verify_mode = ssl.CERT_REQUIRED
             ctx.load_verify_locations(self._certfile)
-        else:
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
         return ctx
 
     # ── Lifecycle ─────────────────────────────────────────────────────────────

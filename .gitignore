@@ -5,6 +5,36 @@ __pycache__/
 .venv
 *.log
 *.bak
-~/.nexshell/
+.nexshell/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+db/*.sqlite3
+db/*.sqlite3-*
 .DS_Store
 Thumbs.db
+
+# Operator key material must never be committed. The only signing key that
+# belongs in the repository is the *public* release key in trust/integrity.pub.
+integrity.key
+integrity.pub.bak
+*.key.bak
+vault.key
+atrest.key
+
+# Local verification scratch files (created and deleted by tooling).
+_*.py
+_*.js
+_*.txt
+
+# Bring-your-own lab harness. Points the C2 at a throwaway database and carries
+# a default development password, so it stays out of the published tree.
+nexlab_c2.py
+
+# Local runtime state from the lab C2 / dashboards.
+nexlab/
+run/
+*.db
+*.db-shm
+*.db-wal

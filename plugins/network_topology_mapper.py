@@ -507,7 +507,7 @@ class CloudTopologyDiscovery:
                         for ip in iface['ipv4']['ipAddress']:
                             topology.metadata['private_ip'] = ip.get('privateIpAddress', '')
                             topology.metadata['public_ip'] = ip.get('publicIpAddress', '')
-        except:
+        except Exception:
             pass
         
         return topology

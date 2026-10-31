@@ -53,6 +53,7 @@ from typing import List, Dict, Set, Optional, Tuple, Any
 from datetime import datetime
 from collections import defaultdict
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
 
 # ── Data Classes ────────────────────────────────────────────────────────────
@@ -577,7 +578,7 @@ class ParserEngine:
                             ntlm_hash=ntlm_match.group(1) if ntlm_match else '',
                             credential_type='plaintext' if password_match else 'ntlm',
                             source='pypykatz',
-                            timestamp=datetime.utcnow().isoformat(),
+                            timestamp=utcnow().isoformat(),
                         ))
         
         return credentials
@@ -611,7 +612,7 @@ class ParserEngine:
                             ntlm_hash=current_user.get('ntlm_hash', ''),
                             credential_type='plaintext' if current_user.get('password') else 'ntlm',
                             source='mimikatz',
-                            timestamp=datetime.utcnow().isoformat(),
+                            timestamp=utcnow().isoformat(),
                         ))
                         current_user = {}
         

@@ -52,6 +52,7 @@ from typing import List, Dict, Set, Optional, Tuple, Any
 from datetime import datetime
 from collections import defaultdict
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
 
 # ── Data Classes ────────────────────────────────────────────────────────────
@@ -525,7 +526,7 @@ class PivotEngine:
             local_port=local_port,
             remote_port=remote_port,
             status="active",
-            start_time=datetime.utcnow().isoformat(),
+            start_time=utcnow().isoformat(),
             stealth_mode=stealth,
         )
         
@@ -542,7 +543,7 @@ class PivotEngine:
                 try:
                     import os
                     os.kill(pid, 9)
-                except:
+                except Exception:
                     pass
             return True
         return False
@@ -566,7 +567,7 @@ class PivotEngine:
             return False
         
         session = self.sessions[session_id]
-        session.last_health_check = datetime.utcnow().isoformat()
+        session.last_health_check = utcnow().isoformat()
         
         # Check if process is still running
         if session.pid:
@@ -574,7 +575,7 @@ class PivotEngine:
                 import os
                 os.kill(session.pid, 0)
                 return True
-            except:
+            except Exception:
                 session.status = "failed"
                 return False
         
@@ -743,12 +744,12 @@ class SSHPivotAutomator(NexPlugin):
             elif a.startswith('--local-port='):
                 try:
                     local_port = int(a.split('=', 1)[1])
-                except:
+                except Exception:
                     pass
             elif a.startswith('--remote-port='):
                 try:
                     remote_port = int(a.split('=', 1)[1])
-                except:
+                except Exception:
                     pass
             elif a.startswith('--remote-host='):
                 remote_host = a.split('=', 1)[1]

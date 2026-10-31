@@ -694,8 +694,12 @@ class AMSIBypass(NexPlugin):
             start_time = time.time()
             
             try:
-                # Execute bypass
-                cmd = f"powershell -nop -c \"{technique.script.replace('\"', '`\"')}\""
+                # Execute bypass. The escaping is done before the f-string:
+                # Python < 3.12 rejects a backslash inside an f-string
+                # expression, which made this whole module fail to import on
+                # 3.9-3.11 and silently drop out of the plugin registry.
+                escaped = technique.script.replace('"', '`"')
+                cmd = f'powershell -nop -c "{escaped}"'
                 out = self._exec(session, cmd)
                 duration_ms = int((time.time() - start_time) * 1000)
                 

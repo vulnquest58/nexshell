@@ -1037,7 +1037,7 @@ class AutoSelectionEngine:
             out = exec_func(session, 'echo %OS%')
             if 'Windows' not in out:
                 platform = 'linux'
-        except:
+        except Exception:
             pass
         
         # Select technique based on platform and language

@@ -13,12 +13,12 @@ Usage:
     print(creds.by_host("10.0.0.1"))
 """
 
-import datetime
 import hashlib
 import json
 import uuid
 from pathlib import Path
 from typing import Dict, List, Optional
+from core.timeutil import utcnow
 
 
 CRED_TYPES = {
@@ -61,7 +61,7 @@ class Credential:
         self.session_id = session_id
         self.cracked    = False
         self.cracked_pw = ''
-        self.ts         = datetime.datetime.utcnow().isoformat()
+        self.ts         = utcnow().isoformat()
         # Auto-detect type
         if cred_type:
             self.type = cred_type

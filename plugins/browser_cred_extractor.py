@@ -448,7 +448,7 @@ try {{
                             profile=profile.profile_name,
                             times_used=login.get('timesUsed', 0),
                         ))
-            except:
+            except Exception:
                 # Parse as pipe-separated
                 for line in out.strip().split('\n'):
                     if '|' in line:
@@ -634,7 +634,7 @@ try {{
         out = exec_func(session, cmd)
         try:
             return int(out.strip()) if out and out.strip().isdigit() else 0
-        except:
+        except Exception:
             return 0
     
     @staticmethod

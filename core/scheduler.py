@@ -20,8 +20,8 @@ import time
 import queue
 import logging
 import threading
-import datetime
 from typing import Any, Callable, Dict, List, Optional
+from core.timeutil import utcnow
 
 logger = logging.getLogger('nexshell.scheduler')
 
@@ -50,7 +50,7 @@ class Task:
         self.status    = self.PENDING
         self.result    = None
         self.error     = None
-        self.created   = datetime.datetime.utcnow().isoformat()
+        self.created   = utcnow().isoformat()
         self.started   = None
         self.finished  = None
 
@@ -162,7 +162,7 @@ class TaskScheduler:
                 continue
 
             task.status  = Task.RUNNING
-            task.started = datetime.datetime.utcnow().isoformat()
+            task.started = utcnow().isoformat()
             logger.info(f"Task started [{task.id}] '{task.label}'")
 
             try:
@@ -180,7 +180,7 @@ class TaskScheduler:
                     self._failed = self._failed[-50:]
                 logger.warning(f"Task failed [{task.id}] '{task.label}': {e}")
             finally:
-                task.finished = datetime.datetime.utcnow().isoformat()
+                task.finished = utcnow().isoformat()
                 with self._lock:
                     self._pending.pop(task.id, None)
                 self._queue.task_done()

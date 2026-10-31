@@ -841,7 +841,7 @@ class ArtifactCleaner(NexPlugin):
                     count = 0
                     try:
                         count = int(out.strip())
-                    except:
+                    except Exception:
                         if 'exists' in out.lower() or 'true' in out.lower():
                             count = 1
                     
@@ -931,13 +931,13 @@ class ArtifactCleaner(NexPlugin):
                         count = 0
                         try:
                             count = int(out.strip())
-                        except:
+                        except Exception:
                             if 'exists' in out.lower():
                                 count = 1
                         if count > 0:
                             remaining += 1
                             sections.append(f"  ⚠️  {artifact['description']}: {count} items remaining")
-                    except:
+                    except Exception:
                         pass
             
             if remaining == 0:

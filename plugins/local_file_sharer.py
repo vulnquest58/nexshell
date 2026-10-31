@@ -47,6 +47,7 @@ from dataclasses import dataclass, field, asdict
 from typing import List, Dict, Optional, Tuple
 from datetime import datetime
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
 # ── Project-relative paths ───────────────────────────────────────────────────
 # Resolves correctly regardless of where nexshell.py is launched from.
@@ -247,7 +248,7 @@ class FileServerManager:
             port=port,
             directory=directory,
             url=url,
-            started_at=datetime.utcnow().isoformat(),
+            started_at=utcnow().isoformat(),
             active=True,
             files=files,
             auto_stop_after=auto_stop_after,
@@ -375,24 +376,24 @@ class LocalFileSharer(NexPlugin):
                 stop_all = True
             elif a.startswith("--stop="):
                 try: stop_port = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
             elif a == "--list":
                 list_mode = True
             elif a == "--detect":
                 detect_mode = True
             elif a.startswith("--port="):
                 try: port_override = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
             elif a.startswith("--auto-stop="):
                 try: auto_stop = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
             elif a.startswith("--range="):
                 parts = a.split("=", 1)[1].split("-")
                 if len(parts) == 2:
                     try:
                         port_start = int(parts[0])
                         port_end = int(parts[1])
-                    except: pass
+                    except Exception: pass
 
         self.info("Local File Sharer v2.0 started")
         sections = []

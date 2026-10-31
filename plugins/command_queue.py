@@ -32,16 +32,18 @@ import time
 import json
 import sqlite3
 import threading
+from contextlib import closing
 from dataclasses import dataclass, field, asdict
 from typing import List, Dict, Optional, Any
 from datetime import datetime
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
-# ── DB path inside project ───────────────────────────────────────────────────
-_PLUGIN_DIR  = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.dirname(_PLUGIN_DIR)
-_DB_PATH     = os.path.join(PROJECT_ROOT, "db", "command_queue.sqlite3")
-os.makedirs(os.path.dirname(_DB_PATH), exist_ok=True)
+# ── DB path (user data directory, never the source tree) ─────────────────────
+_DB_PATH = os.environ.get(
+    "NEXSHELL_COMMAND_QUEUE_DB",
+    os.path.join(os.path.expanduser("~"), ".nexshell", "command_queue.sqlite3"),
+)
 
 
 # ── Data Classes ────────────────────────────────────────────────────────────
@@ -75,6 +77,8 @@ class CommandQueueDB:
 
     def __init__(self, db_path: str = _DB_PATH):
         self.db_path = db_path
+        parent = os.path.dirname(os.path.abspath(db_path))
+        os.makedirs(parent, exist_ok=True)
         self._init_db()
 
     def _conn(self) -> sqlite3.Connection:
@@ -84,7 +88,7 @@ class CommandQueueDB:
 
     def _init_db(self):
         """Create tables if not exist."""
-        with self._lock, self._conn() as conn:
+        with self._lock, closing(self._conn()) as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS command_queue (
                     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -106,8 +110,8 @@ class CommandQueueDB:
     def add(self, session_id: int, command: str,
             priority: int = 5, max_retries: int = 3) -> int:
         """Add command to queue. Returns new row id."""
-        ts = datetime.utcnow().isoformat()
-        with self._lock, self._conn() as conn:
+        ts = utcnow().isoformat()
+        with self._lock, closing(self._conn()) as conn:
             cur = conn.execute(
                 """INSERT INTO command_queue
                    (session_id, command, priority, max_retries, added_at)
@@ -119,7 +123,7 @@ class CommandQueueDB:
 
     def get_pending(self, session_id: int) -> List[QueuedCommand]:
         """Get all pending commands for session, ordered by priority."""
-        with self._lock, self._conn() as conn:
+        with self._lock, closing(self._conn()) as conn:
             rows = conn.execute(
                 """SELECT * FROM command_queue
                    WHERE session_id = ? AND status = 'pending'
@@ -130,7 +134,7 @@ class CommandQueueDB:
 
     def get_all(self, session_id: Optional[int] = None) -> List[QueuedCommand]:
         """Get all commands, optionally filtered by session."""
-        with self._lock, self._conn() as conn:
+        with self._lock, closing(self._conn()) as conn:
             if session_id is not None:
                 rows = conn.execute(
                     "SELECT * FROM command_queue WHERE session_id = ? ORDER BY id DESC",
@@ -146,8 +150,8 @@ class CommandQueueDB:
                       output: str = "", error: str = "",
                       duration_ms: int = 0):
         """Update command status and output."""
-        ts = datetime.utcnow().isoformat() if status in ("done", "failed") else ""
-        with self._lock, self._conn() as conn:
+        ts = utcnow().isoformat() if status in ("done", "failed") else ""
+        with self._lock, closing(self._conn()) as conn:
             conn.execute(
                 """UPDATE command_queue
                    SET status=?, output=?, error=?, executed_at=?, duration_ms=?
@@ -158,7 +162,7 @@ class CommandQueueDB:
 
     def increment_retry(self, cmd_id: int):
         """Increment retry counter."""
-        with self._lock, self._conn() as conn:
+        with self._lock, closing(self._conn()) as conn:
             conn.execute(
                 "UPDATE command_queue SET retries = retries + 1 WHERE id = ?",
                 (cmd_id,)
@@ -167,7 +171,7 @@ class CommandQueueDB:
 
     def clear(self, session_id: Optional[int] = None, status: str = "all"):
         """Clear commands from queue."""
-        with self._lock, self._conn() as conn:
+        with self._lock, closing(self._conn()) as conn:
             if session_id is not None and status == "all":
                 conn.execute(
                     "DELETE FROM command_queue WHERE session_id = ?", (session_id,)
@@ -272,8 +276,13 @@ class CommandQueue(NexPlugin):
     category    = "persist"
     mitre_id    = "T1651"
 
-    # Shared DB instance across all plugin calls
-    _db = CommandQueueDB()
+    # Lazily created on first run so discovery has no side effects.
+    _db = None
+
+    def _get_db(self) -> CommandQueueDB:
+        if type(self)._db is None:
+            type(self)._db = CommandQueueDB()
+        return type(self)._db
 
     def run(self, session, args: list):
         # ── Parse args ───────────────────────────────────────────────────
@@ -298,16 +307,16 @@ class CommandQueue(NexPlugin):
                 i += 1; add_cmd = arg_list[i]
             elif a.startswith("--session="):
                 try: session_id = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
             elif a.startswith("--priority="):
                 try: priority = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
             elif a.startswith("--retries="):
                 try: max_retries = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
             elif a.startswith("--delay="):
                 try: delay = float(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
             elif a.startswith("--clear-status="):
                 clear_status = a.split("=", 1)[1]
             elif a == "--run":
@@ -329,7 +338,7 @@ class CommandQueue(NexPlugin):
         sections.append(f"  DB Path    : {_DB_PATH}")
         sections.append(f"  Session ID : {session_id}")
 
-        db = self._db
+        db = self._get_db()
 
         # ── Add command ────────────────────────────────────────────────────
         if add_cmd:

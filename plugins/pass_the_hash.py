@@ -58,6 +58,7 @@ from typing import List, Dict, Set, Optional, Tuple, Any
 from datetime import datetime, timedelta
 from collections import defaultdict
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
 
 # ── Data Classes ────────────────────────────────────────────────────────────
@@ -574,8 +575,8 @@ class PassTheTicketEngine:
                         ticket_type='tgt',
                         username='',
                         domain='',
-                        valid_from=datetime.utcnow().isoformat(),
-                        valid_until=(datetime.utcnow() + timedelta(hours=10)).isoformat(),
+                        valid_from=utcnow().isoformat(),
+                        valid_until=(utcnow() + timedelta(hours=10)).isoformat(),
                     )
                     tickets.append(ticket)
         
@@ -623,8 +624,8 @@ class OverpassTheHashEngine:
                 ticket_type='tgt',
                 username=username,
                 domain=domain,
-                valid_from=datetime.utcnow().isoformat(),
-                valid_until=(datetime.utcnow() + timedelta(hours=10)).isoformat(),
+                valid_from=utcnow().isoformat(),
+                valid_until=(utcnow() + timedelta(hours=10)).isoformat(),
                 is_injected=True,
             )
             return ticket
@@ -670,8 +671,8 @@ class TicketForgeEngine:
                 sid=sid,
                 krbtgt_hash=krbttgt_hash,
                 ticket_path=ticket_path,
-                valid_from=datetime.utcnow().isoformat(),
-                valid_until=(datetime.utcnow() + timedelta(days=duration_days)).isoformat(),
+                valid_from=utcnow().isoformat(),
+                valid_until=(utcnow() + timedelta(days=duration_days)).isoformat(),
                 is_injected=True,
                 duration_days=duration_days,
             )
@@ -712,8 +713,8 @@ class TicketForgeEngine:
                 service=service,
                 target=target,
                 ticket_path=ticket_path,
-                valid_from=datetime.utcnow().isoformat(),
-                valid_until=(datetime.utcnow() + timedelta(days=365)).isoformat(),
+                valid_from=utcnow().isoformat(),
+                valid_until=(utcnow() + timedelta(days=365)).isoformat(),
                 is_injected=True,
             )
             return ticket

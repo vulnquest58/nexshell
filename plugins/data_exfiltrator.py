@@ -682,11 +682,14 @@ class DataExfiltrator(NexPlugin):
             sections.append(f"    {icon} {classification.upper()}: {len(files)} files")
         
         # ── Step 3: Content Scanning ────────────────────────────────────
+        # Initialised outside the branch below: the reporting section reads it
+        # whenever `classify_only` is set, so a scan that discovered no files
+        # (or skipped the phase) crashed with UnboundLocalError at the end.
+        content_findings = []
+
         if classify_only and discovered_files:
             sections.append("\n[*] Phase 2: Content Scanning & Classification")
             sections.append("─"*64)
-            
-            content_findings = []
             
             for file in discovered_files[:20]:  # Limit to 20 files for performance
                 findings = ContentScanner.scan_file_content(self._exec, session, file.path, platform)

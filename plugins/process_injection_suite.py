@@ -1592,7 +1592,7 @@ class ProcessInjectionSuite(NexPlugin):
             elif a.startswith('--pid='):
                 try:
                     target_pid = int(a.split('=', 1)[1])
-                except:
+                except Exception:
                     pass
             elif a.startswith('--process='):
                 target_process = a.split('=', 1)[1]

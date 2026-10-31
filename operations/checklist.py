@@ -11,9 +11,9 @@ Usage:
     print(cl.render())
 """
 
-import datetime
 import json
 from typing import Dict, List, Optional
+from core.timeutil import utcnow
 
 
 # ── Built-in checklist templates ──────────────────────────────────────────────
@@ -104,7 +104,7 @@ class ChecklistItem:
 
     def complete(self, note: str = ""):
         self.completed    = True
-        self.completed_at = datetime.datetime.utcnow().isoformat()
+        self.completed_at = utcnow().isoformat()
         self.note         = note
 
     def to_dict(self) -> dict:

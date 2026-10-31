@@ -419,40 +419,36 @@ class SelectiveCleaner:
         
         script = f'''
 try {{
-    $log = Get-WinEvent -LogName '{channel}' -ErrorAction Stop
-    $events_to_delete = $log | Where-Object {{ {event_id_filter} }}
-    $count = $events_to_delete.Count
-    
-    foreach ($event in $events_to_delete) {{
-        # Note: Direct event deletion requires special permissions
-        # This is a placeholder for actual deletion logic
-    }}
-    
-    Write-Output "DELETED:$count"
+    $events = Get-WinEvent -LogName '{channel}' -ErrorAction Stop |
+        Where-Object {{ {event_id_filter} }}
+    $count = @($events).Count
+    Write-Output "UNSUPPORTED:$count"
 }} catch {{
     Write-Output "ERROR:$($_.Exception.Message)"
 }}
 '''
         
         out = exec_func(session, f"powershell -nop -c \"{script}\"")
-        
-        success = False
         entries_affected = 0
-        
-        if out and 'DELETED:' in out:
-            success = True
+        if out and 'UNSUPPORTED:' in out:
             try:
-                entries_affected = int(out.split('DELETED:')[1].strip())
-            except:
-                pass
+                entries_affected = int(out.split('UNSUPPORTED:')[1].strip())
+            except (ValueError, IndexError):
+                entries_affected = 0
+            error = (
+                "Windows does not support deleting individual event records; "
+                f"{entries_affected} matching events found"
+            )
+        else:
+            error = out.strip() or "Windows event query failed"
         
         return CleanResult(
             log_path=channel,
-            success=success,
+            success=False,
             method='selective_event_id',
             entries_affected=entries_affected,
             duration_ms=int((time.time() - start_time) * 1000),
-            error=out if not success else '',
+            error=error,
         )
     
     @staticmethod
@@ -639,7 +635,7 @@ class LogCleaner(NexPlugin):
             elif a.startswith('--event-id='):
                 try:
                     event_ids = [int(eid) for eid in a.split('=', 1)[1].split(',')]
-                except:
+                except Exception:
                     pass
             elif a.startswith('--keyword='):
                 keywords = [kw.strip() for kw in a.split('=', 1)[1].split(',')]
@@ -710,12 +706,15 @@ class LogCleaner(NexPlugin):
         sections.append(f"\n  [+] Discovered {len(discovered_logs)} accessible logs")
         
         # ── Step 3: Clean logs ──────────────────────────────────────────
+        # Created unconditionally: the summary below reports through `metrics`
+        # whenever clear mode is requested, so a run that discovered nothing to
+        # clean raised UnboundLocalError while printing its own report.
+        metrics = CleanMetrics()
+        metrics.total_logs = len(discovered_logs)
+
         if do_clear and discovered_logs:
             sections.append("\n[*] Phase 2: Cleaning Logs")
             sections.append("─"*64)
-            
-            metrics = CleanMetrics()
-            metrics.total_logs = len(discovered_logs)
             
             for log in discovered_logs:
                 if stealth and log.risk_score >= 90:

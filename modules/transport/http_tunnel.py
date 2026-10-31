@@ -359,14 +359,35 @@ class HTTPSSession:
 #  Agent Payload Generators
 # ══════════════════════════════════════════════════════════════════════════════
 
+def _validate_agent_key(value: str) -> str:
+    """Validate an obfuscation key before it is embedded in agent source.
+
+    The key is interpolated into generated bash/PowerShell, so a quote or a
+    shell metacharacter would corrupt — or inject into — the agent. Only
+    printable, shell-safe characters are accepted.
+    """
+    if not value:
+        return ''
+    if not re.fullmatch(r'[A-Za-z0-9+/=_.:-]{1,128}', str(value)):
+        raise ValueError(
+            "xor_key must be 1-128 characters of [A-Za-z0-9+/=_.:-]"
+        )
+    return str(value)
+
+
 def generate_http_agent(host: str, port: int, path: str,
                          sleep: int = 5, jitter: int = 0,
                          xor_key: str = '') -> str:
     """
     Generate a Linux bash HTTP agent.
     Beacons every `sleep`±`jitter` seconds.
+
+    ``xor_key`` is an *obfuscation* layer, not encryption: the key travels
+    inside the agent, so it defeats casual inspection only. Use HTTPS (or the
+    TLS transports) when confidentiality is required.
     """
     url  = f'http://{host}:{port}{path}'
+    xor_key = _validate_agent_key(xor_key)
     jitter_code = f'sleep $((RANDOM % {jitter + 1}));' if jitter else ''
     xor_decode  = ''
     xor_encode  = ''

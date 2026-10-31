@@ -1,218 +1,247 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NexShell v2 — Operations Dashboard</title>
-<link rel="stylesheet" href="/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>NexShell Control Plane</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
-<div id="app">
-
-  <!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
-  <nav id="sidebar">
-    <div class="brand">
-      <div class="brand-logo">⬡</div>
-      <div>
-        <div class="brand-name">NexShell</div>
-        <div class="brand-ver">v2 Operations</div>
+  <div id="login-screen" class="login-screen">
+    <section class="login-visual">
+      <svg class="login-mesh" viewBox="0 0 900 900" aria-hidden="true">
+        <defs>
+          <radialGradient id="meshGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#4ee7ff" stop-opacity=".35"/>
+            <stop offset="65%" stop-color="#7c5cff" stop-opacity=".08"/>
+            <stop offset="100%" stop-color="#070b14" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="450" cy="450" r="360" fill="url(#meshGlow)"/>
+        <g stroke="#3b82f6" stroke-opacity=".22" fill="none">
+          <path d="M450 450 L620 240 L760 360 L700 610 L520 730 L320 660 L210 470 L310 260 Z"/>
+          <path d="M450 450 L620 240 M450 450 L760 360 M450 450 L700 610 M450 450 L520 730 M450 450 L320 660 M450 450 L210 470 M450 450 L310 260"/>
+          <path d="M310 260 L320 660 M210 470 L700 610 M620 240 L520 730 M760 360 L320 660"/>
+        </g>
+        <g fill="#53e3ff">
+          <circle cx="450" cy="450" r="11"/>
+          <circle cx="620" cy="240" r="5"/><circle cx="760" cy="360" r="4"/>
+          <circle cx="700" cy="610" r="5"/><circle cx="520" cy="730" r="4"/>
+          <circle cx="320" cy="660" r="5"/><circle cx="210" cy="470" r="4"/>
+          <circle cx="310" cy="260" r="5"/>
+        </g>
+        <g fill="#9d7bff">
+          <circle cx="565" cy="345" r="3"/><circle cx="390" cy="570" r="3"/>
+          <circle cx="645" cy="500" r="3"/><circle cx="285" cy="385" r="3"/>
+        </g>
+      </svg>
+      <div class="login-brand">
+        <div class="brand-mark brand-mark-lg">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 3 42 13v22L24 45 6 35V13Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="24" cy="24" r="5" fill="currentColor"/>
+            <circle cx="24" cy="11" r="2.4" fill="currentColor"/>
+            <circle cx="36" cy="31" r="2.4" fill="currentColor"/>
+            <circle cx="12" cy="31" r="2.4" fill="currentColor"/>
+            <path d="M24 19v-5M28 24l6 5M20 24l-6 5" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+        </div>
+        <span>NEXSHELL</span>
       </div>
+      <div class="login-copy">
+        <p class="eyebrow">UNIFIED CONTROL PLANE</p>
+        <h1>See the whole target.<br>Act on the next move.</h1>
+        <p>Live sessions, neural target intelligence, explainable decisions, and engagement evidence in one operator surface.</p>
+        <div class="login-features">
+          <span>Neural target web</span>
+          <span>Explainable actions</span>
+          <span>Live telemetry</span>
+        </div>
+      </div>
+      <div class="login-foot">Authorized assessments only</div>
+    </section>
+
+    <section class="login-panel">
+      <form id="login-form" class="login-card" autocomplete="on">
+        <div class="login-card-head">
+          <div class="brand-mark">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M24 3 42 13v22L24 45 6 35V13Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="24" cy="24" r="5" fill="currentColor"/>
+              <path d="M24 19v-5M28 24l6 5M20 24l-6 5" stroke="currentColor" stroke-width="1.4"/>
+            </svg>
+          </div>
+          <div>
+            <p class="eyebrow">SECURE OPERATOR ACCESS</p>
+            <h2>Control Plane</h2>
+          </div>
+        </div>
+        <label class="field">
+          <span>Operator</span>
+          <input id="login-username" name="username" type="text" autocomplete="username" placeholder="admin" required>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+        </label>
+        <p id="login-error" class="form-error" role="alert"></p>
+        <button id="login-submit" class="btn btn-primary btn-block" type="submit">
+          <span>Enter control plane</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="login-meta">
+          <span><i class="dot dot-live"></i> Local-first C2</span>
+          <span>JWT + encrypted vault</span>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 3 42 13v22L24 45 6 35V13Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="24" cy="24" r="5" fill="currentColor"/>
+            <circle cx="24" cy="11" r="2.4" fill="currentColor"/>
+            <circle cx="36" cy="31" r="2.4" fill="currentColor"/>
+            <circle cx="12" cy="31" r="2.4" fill="currentColor"/>
+            <path d="M24 19v-5M28 24l6 5M20 24l-6 5" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+        </div>
+        <div>
+          <strong>NEXSHELL</strong>
+          <span>CONTROL PLANE</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-item" data-view="overview">
+          <span class="nav-icon" data-icon="grid"></span>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-view="console">
+          <span class="nav-icon" data-icon="command"></span>
+          <span>Console</span>
+          <span class="nav-tag nav-tag-live">LIVE</span>
+        </button>
+        <button class="nav-item" data-view="targets">
+          <span class="nav-icon" data-icon="target"></span>
+          <span>Targets</span>
+          <span id="nav-target-count" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="neural">
+          <span class="nav-icon" data-icon="neural"></span>
+          <span>Neural Map</span>
+          <span class="nav-tag">NEW</span>
+        </button>
+        <button class="nav-item" data-view="tasks">
+          <span class="nav-icon" data-icon="terminal"></span>
+          <span>Task Queue</span>
+        </button>
+        <button class="nav-item" data-view="credentials">
+          <span class="nav-icon" data-icon="key"></span>
+          <span>Credentials</span>
+        </button>
+        <button class="nav-item" data-view="events">
+          <span class="nav-icon" data-icon="pulse"></span>
+          <span>Event Stream</span>
+        </button>
+        <button class="nav-item" data-view="plugins">
+          <span class="nav-icon" data-icon="grid"></span>
+          <span>Plugins</span>
+          <span id="nav-plugin-count" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="evidence">
+          <span class="nav-icon" data-icon="report"></span>
+          <span>Loot &amp; Evidence</span>
+        </button>
+        <button class="nav-item" data-view="posture">
+          <span class="nav-icon" data-icon="shield"></span>
+          <span>Security Posture</span>
+          <span id="nav-posture-score" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon" data-icon="settings"></span>
+          <span>Settings</span>
+        </button>
+        <button class="nav-item" data-view="reports">
+          <span class="nav-icon" data-icon="report"></span>
+          <span>Reports</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section">
+        <p class="sidebar-label">OPERATION</p>
+        <div id="sidebar-operation" class="operation-card">
+          <span class="dot dot-live"></span>
+          <div>
+            <strong>No active operation</strong>
+            <span>Unscoped workspace</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="operator-chip">
+          <span id="operator-avatar" class="avatar">A</span>
+          <div>
+            <strong id="operator-name">operator</strong>
+            <span id="operator-role">role</span>
+          </div>
+        </div>
+        <button id="logout-btn" class="icon-btn" title="Sign out" aria-label="Sign out">
+          <span data-icon="logout"></span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-title">
+          <p id="page-eyebrow" class="eyebrow">OPERATIONS</p>
+          <h1 id="page-title">Overview</h1>
+        </div>
+        <div class="topbar-actions">
+          <label class="search-box">
+            <span data-icon="search"></span>
+            <input id="global-search" type="search" placeholder="Search targets, IPs, users" autocomplete="off">
+            <kbd>/</kbd>
+          </label>
+          <div id="live-state" class="live-state" title="Realtime channel status">
+            <span class="dot"></span>
+            <span>connecting</span>
+          </div>
+          <button id="refresh-btn" class="icon-btn" title="Refresh data" aria-label="Refresh data">
+            <span data-icon="refresh"></span>
+          </button>
+          <button id="open-command" class="btn btn-ghost btn-sm" title="Quick actions">
+            <span data-icon="command"></span>
+            <span>Quick actions</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="view-root" class="view-root" aria-live="polite"></main>
     </div>
 
-    <div class="nav-section">OVERVIEW</div>
-    <a class="nav-item active" data-view="dashboard" onclick="show('dashboard')">
-      <span class="nav-icon">⬡</span> Dashboard
-    </a>
-    <a class="nav-item" data-view="sessions" onclick="show('sessions')">
-      <span class="nav-icon">⌨</span> Sessions
-      <span class="badge" id="badge-sessions">0</span>
-    </a>
-
-    <div class="nav-section">ASSETS</div>
-    <a class="nav-item" data-view="hosts" onclick="show('hosts')">
-      <span class="nav-icon">🖥</span> Hosts
-      <span class="badge" id="badge-hosts">0</span>
-    </a>
-    <a class="nav-item" data-view="findings" onclick="show('findings')">
-      <span class="nav-icon">🎯</span> Findings
-      <span class="badge" id="badge-findings">0</span>
-    </a>
-    <a class="nav-item" data-view="loot" onclick="show('loot')">
-      <span class="nav-icon">💎</span> Loot
-      <span class="badge" id="badge-loot">0</span>
-    </a>
-
-    <div class="nav-section">INTELLIGENCE</div>
-    <a class="nav-item" data-view="mitre" onclick="show('mitre')">
-      <span class="nav-icon">🛡</span> MITRE ATT&amp;CK
-    </a>
-    <a class="nav-item" data-view="operation" onclick="show('operation')">
-      <span class="nav-icon">📋</span> Operation
-    </a>
-
-    <div class="sidebar-footer">
-      <div class="ws-status" id="ws-status">
-        <span class="dot dot-red"></span> Connecting…
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside id="target-drawer" class="target-drawer" hidden aria-label="Target details"></aside>
+    <div id="modal-backdrop" class="modal-backdrop" hidden></div>
+    <div id="command-modal" class="command-modal" hidden role="dialog" aria-modal="true" aria-label="Quick actions">
+      <div class="command-head">
+        <span data-icon="command"></span>
+        <input id="command-input" type="text" placeholder="Jump to a target or run a view..." autocomplete="off">
+        <kbd>ESC</kbd>
       </div>
+      <div id="command-results" class="command-results"></div>
     </div>
-  </nav>
+    <div id="toast-stack" class="toast-stack"></div>
+  </div>
 
-  <!-- ── Main content ────────────────────────────────────────────────────── -->
-  <main id="main">
-
-    <!-- Header -->
-    <header id="topbar">
-      <div class="topbar-left">
-        <h1 id="view-title">Dashboard</h1>
-        <div class="breadcrumb" id="breadcrumb">Overview</div>
-      </div>
-      <div class="topbar-right">
-        <div class="clock" id="clock"></div>
-        <button class="btn-refresh" onclick="fetchSnapshot()">↻ Refresh</button>
-      </div>
-    </header>
-
-    <!-- ── View: Dashboard ─────────────────────────────────────────────── -->
-    <section id="view-dashboard" class="view active">
-      <!-- Stat cards -->
-      <div class="stat-grid">
-        <div class="stat-card stat-sessions">
-          <div class="stat-icon">⌨</div>
-          <div class="stat-body">
-            <div class="stat-value" id="stat-sessions">—</div>
-            <div class="stat-label">Active Sessions</div>
-          </div>
-        </div>
-        <div class="stat-card stat-hosts">
-          <div class="stat-icon">🖥</div>
-          <div class="stat-body">
-            <div class="stat-value" id="stat-hosts">—</div>
-            <div class="stat-label">Hosts</div>
-          </div>
-        </div>
-        <div class="stat-card stat-findings">
-          <div class="stat-icon">🎯</div>
-          <div class="stat-body">
-            <div class="stat-value" id="stat-findings">—</div>
-            <div class="stat-label">Findings</div>
-          </div>
-        </div>
-        <div class="stat-card stat-loot">
-          <div class="stat-icon">💎</div>
-          <div class="stat-body">
-            <div class="stat-value" id="stat-loot">—</div>
-            <div class="stat-label">Loot Items</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Activity feed + operation panel -->
-      <div class="two-col">
-        <div class="panel">
-          <div class="panel-header">
-            <span>⚡ Live Activity</span>
-            <span class="pulse-dot"></span>
-          </div>
-          <ul id="activity-feed" class="feed"></ul>
-        </div>
-        <div class="panel">
-          <div class="panel-header">📋 Active Operation</div>
-          <div id="op-panel" class="op-panel">
-            <div class="no-data">No active operation</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Recent findings -->
-      <div class="panel mt-16">
-        <div class="panel-header">🎯 Recent Findings</div>
-        <table class="data-table" id="tbl-recent-findings">
-          <thead><tr><th>Severity</th><th>Title</th><th>Host</th><th>Time</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ── View: Sessions ──────────────────────────────────────────────── -->
-    <section id="view-sessions" class="view">
-      <div class="panel">
-        <div class="panel-header">⌨ All Sessions</div>
-        <table class="data-table" id="tbl-sessions">
-          <thead><tr>
-            <th>ID</th><th>Host</th><th>User</th><th>OS</th>
-            <th>Shell</th><th>Quality</th><th>Connected</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ── View: Hosts ─────────────────────────────────────────────────── -->
-    <section id="view-hosts" class="view">
-      <div class="panel">
-        <div class="panel-header">🖥 Asset Inventory</div>
-        <table class="data-table" id="tbl-hosts">
-          <thead><tr>
-            <th>IP</th><th>Hostname</th><th>OS</th><th>Risk</th><th>Tags</th><th>Added</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ── View: Findings ─────────────────────────────────────────────── -->
-    <section id="view-findings" class="view">
-      <div class="panel">
-        <div class="panel-header">🎯 Security Findings</div>
-        <div class="filter-bar">
-          <button class="filter-btn active" onclick="filterFindings('')">All</button>
-          <button class="filter-btn critical" onclick="filterFindings('critical')">Critical</button>
-          <button class="filter-btn high" onclick="filterFindings('high')">High</button>
-          <button class="filter-btn medium" onclick="filterFindings('medium')">Medium</button>
-          <button class="filter-btn low" onclick="filterFindings('low')">Low</button>
-        </div>
-        <table class="data-table" id="tbl-findings">
-          <thead><tr>
-            <th>Severity</th><th>Title</th><th>Host</th>
-            <th>MITRE</th><th>Recommendation</th><th>Time</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ── View: Loot ──────────────────────────────────────────────────── -->
-    <section id="view-loot" class="view">
-      <div class="panel">
-        <div class="panel-header">💎 Loot Collector</div>
-        <table class="data-table" id="tbl-loot">
-          <thead><tr>
-            <th>Category</th><th>Host</th><th>Source</th><th>Data</th><th>Time</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ── View: MITRE ─────────────────────────────────────────────────── -->
-    <section id="view-mitre" class="view">
-      <div class="panel">
-        <div class="panel-header">🛡 MITRE ATT&amp;CK Coverage</div>
-        <div id="mitre-grid" class="mitre-grid"></div>
-      </div>
-    </section>
-
-    <!-- ── View: Operation ────────────────────────────────────────────── -->
-    <section id="view-operation" class="view">
-      <div class="panel">
-        <div class="panel-header">📋 Operation Details</div>
-        <div id="op-detail" class="op-detail"></div>
-      </div>
-    </section>
-
-  </main>
-</div>
-
-<script src="/app.js"></script>
+  <script src="assets/app.js"></script>
 </body>
 </html>

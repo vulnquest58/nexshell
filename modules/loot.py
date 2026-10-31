@@ -11,9 +11,9 @@ import re
 import json
 import base64
 import hashlib
-import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
+from core.timeutil import utcnow
 
 # ── SQLite backend (lazy import so loot.py still works standalone) ─────────────
 try:
@@ -40,7 +40,7 @@ class LootItem:
         self.host        = host
         self.session_id  = session_id
         self.confidence  = confidence
-        self.ts          = datetime.datetime.utcnow().isoformat()
+        self.ts          = utcnow().isoformat()
 
     def to_dict(self) -> dict:
         return {
@@ -271,13 +271,13 @@ Write-Host "`n=== [Done] ===" -ForegroundColor Cyan
         data = {
             'meta': {
                 'host': self.host, 'session_id': self.session_id,
-                'exported': datetime.datetime.utcnow().isoformat(),
+                'exported': utcnow().isoformat(),
                 'total': len(self._items),
             },
             'loot': [i.to_dict() for i in self._items],
         }
         if not path:
-            ts   = datetime.datetime.utcnow().strftime('%Y%m%d_%H%M%S')
+            ts   = utcnow().strftime('%Y%m%d_%H%M%S')
             name = f"nexshell_loot_{self.host.replace('.','_')}_{ts}.json"
             path = os.path.join(self.LOOT_DIR, name)
         with open(path, 'w') as f:
@@ -285,7 +285,7 @@ Write-Host "`n=== [Done] ===" -ForegroundColor Cyan
         return path
 
     def export_markdown(self, path: str = None) -> str:
-        ts   = datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')
+        ts   = utcnow().strftime('%Y-%m-%d %H:%M UTC')
         lines = [
             f"# NexShell Loot Report",
             f"**Target:** `{self.host}`  **Session:** #{self.session_id}  **Date:** {ts}\n",
@@ -307,7 +307,7 @@ Write-Host "`n=== [Done] ===" -ForegroundColor Cyan
         return path
 
     def export_html(self, path: str = None) -> str:
-        ts = datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')
+        ts = utcnow().strftime('%Y-%m-%d %H:%M UTC')
         items_html = ''
         for item in self._items:
             clr = {'credentials':'#ef4444','api_tokens':'#f97316','private_keys':'#eab308',

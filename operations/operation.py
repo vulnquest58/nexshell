@@ -14,7 +14,6 @@ CLI:
 
 import os
 import json
-import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 
@@ -27,6 +26,7 @@ except ImportError:
     _DB_AVAILABLE = False
 
 from models import Operation
+from core.timeutil import utcnow
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -137,7 +137,7 @@ class OperationStore:
         if not op:
             return False
         op.status   = 'archived'
-        op.end_date = datetime.datetime.utcnow().isoformat()
+        op.end_date = utcnow().isoformat()
         self._save(op)
         if self._active and self._active.name == op_name:
             self._active = None

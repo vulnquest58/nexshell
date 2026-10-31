@@ -36,6 +36,7 @@ from dataclasses import dataclass, field, asdict
 from typing import List, Dict, Optional, Set
 from datetime import datetime
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
 
 # ── Data Classes ────────────────────────────────────────────────────────────
@@ -174,7 +175,7 @@ class PortScanner:
                             service=service,
                             is_shell=is_shell,
                             response_time_ms=ms,
-                            timestamp=datetime.utcnow().isoformat(),
+                            timestamp=utcnow().isoformat(),
                         )
                         with results_lock:
                             results.append(info)
@@ -236,12 +237,12 @@ class SessionRecorder:
     def start_recording(cls, port: int, timeout: int = 300) -> SessionRecord:
         """Start recording traffic on a port in background thread."""
         cls._ensure_dir()
-        ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        ts = utcnow().strftime("%Y%m%d_%H%M%S")
         log_path = os.path.join(cls.LOG_DIR, f"session_{port}_{ts}.log")
 
         record = SessionRecord(
             port=port,
-            start_time=datetime.utcnow().isoformat(),
+            start_time=utcnow().isoformat(),
             log_path=log_path,
             active=True,
         )
@@ -286,7 +287,7 @@ class SessionRecorder:
             finally:
                 srv.close()
                 record.active = False
-                record.end_time = datetime.utcnow().isoformat()
+                record.end_time = utcnow().isoformat()
 
         t = threading.Thread(target=_record_loop, daemon=True)
         with _recording_lock:
@@ -358,7 +359,7 @@ class PortSniffer(NexPlugin):
                 raw = a.split("=", 1)[1]
                 for p in raw.split(","):
                     try: record_ports.append(int(p.strip()))
-                    except: pass
+                    except Exception: pass
             elif a == "--record" and args:
                 # handled by = format only
                 pass
@@ -366,7 +367,7 @@ class PortSniffer(NexPlugin):
                 raw = a.split("=", 1)[1]
                 for p in raw.split(","):
                     try: stop_ports.append(int(p.strip()))
-                    except: pass
+                    except Exception: pass
             elif a == "--list":
                 list_mode = True
             elif a == "--remote":
@@ -377,12 +378,12 @@ class PortSniffer(NexPlugin):
                     try:
                         port_start = int(parts[0])
                         port_end = int(parts[1])
-                    except: pass
+                    except Exception: pass
             elif a == "--no-banner":
                 grab_banner = False
             elif a.startswith("--timeout="):
                 try: record_timeout = int(a.split("=", 1)[1])
-                except: pass
+                except Exception: pass
 
         self.info("Port Sniffer v2.0 started")
         sections = []
@@ -453,7 +454,7 @@ class PortSniffer(NexPlugin):
                 open_ports = []
                 for p_str in open_ports_str.split(","):
                     try: open_ports.append(int(p_str.strip()))
-                    except: pass
+                    except Exception: pass
 
                 sections.append(f"\n  Found {len(open_ports)} open port(s) via remote scan:")
                 for p in open_ports:

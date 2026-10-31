@@ -14,7 +14,6 @@ CLI:
 
 import json
 import hashlib
-import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -26,6 +25,7 @@ except ImportError:
     _DB_AVAILABLE = False
 
 from models import Host, Service, Finding
+from core.timeutil import utcnow
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -89,7 +89,7 @@ class HostInventory:
     def add_note(self, ip: str, note: str):
         h = self._hosts.get(ip)
         if h:
-            h.notes.append(f"[{datetime.datetime.utcnow():%H:%M}] {note}")
+            h.notes.append(f"[{utcnow():%H:%M}] {note}")
             self._persist(h)
 
     def link_session(self, ip: str, session_id: int):

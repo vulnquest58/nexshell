@@ -19,6 +19,7 @@ import json
 import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from core.timeutil import utcnow
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -58,7 +59,7 @@ class ReportGenerator:
         db   = self._get_db()
         op   = self._get_operation()
         data = {
-            'generated_at': datetime.datetime.utcnow().isoformat(),
+            'generated_at': utcnow().isoformat(),
             'operation':    op.to_dict() if op else {},
             'sessions':     [],
             'hosts':        [],
@@ -116,7 +117,7 @@ class ReportGenerator:
         """Generate a full markdown pentest report."""
         data = self.collect_data()
         op   = data['operation']
-        now  = datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')
+        now  = utcnow().strftime('%Y-%m-%d %H:%M UTC')
 
         lines = [
             f"# Penetration Test Report",
@@ -276,7 +277,7 @@ class ReportGenerator:
         op       = data['operation']
         findings = data['findings']
         stats    = data['statistics']
-        now      = datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')
+        now      = utcnow().strftime('%Y-%m-%d %H:%M UTC')
         op_name  = op.get('name', 'Engagement Report') if op else 'Engagement Report'
 
         by_sev = {s: len([f for f in findings if f.get('severity') == s])

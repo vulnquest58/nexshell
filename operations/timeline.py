@@ -12,10 +12,10 @@ Usage:
     print(tl.render())
 """
 
-import datetime
 import json
 from pathlib import Path
 from typing import List, Optional
+from core.timeutil import utcnow
 
 
 EVENT_TYPES = {
@@ -36,7 +36,7 @@ EVENT_TYPES = {
 class TimelineEvent:
     def __init__(self, title: str, detail: str = "", ev_type: str = "info",
                  operator: str = "", session_id: int = 0):
-        self.ts         = datetime.datetime.utcnow().isoformat()
+        self.ts         = utcnow().isoformat()
         self.title      = title
         self.detail     = detail
         self.type       = ev_type if ev_type in EVENT_TYPES else 'info'

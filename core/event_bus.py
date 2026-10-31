@@ -14,11 +14,12 @@ Usage:
     bus.emit('session.connected', session_id=1, host='10.0.0.1')
 """
 
+import atexit
 import threading
 import logging
-import datetime
-from typing import Any, Callable, Dict, List, Optional
-
+from concurrent.futures import ThreadPoolExecutor
+from typing import Callable, Dict, List, Optional
+from core.timeutil import utcnow
 logger = logging.getLogger('nexshell.events')
 
 
@@ -32,7 +33,7 @@ class Event:
     def __init__(self, name: str, **data):
         self.name      = name
         self.data      = data
-        self.ts        = datetime.datetime.utcnow().isoformat()
+        self.ts        = utcnow().isoformat()
         self._stopped  = False  # stop propagation flag
 
     def stop(self):
@@ -51,17 +52,25 @@ class EventBus:
     """
     Thread-safe pub/sub event dispatcher.
 
-    - Handlers are called in registration order.
-    - Async handlers run in a background thread (non-blocking).
-    - sync=True emits synchronously (blocks until all handlers done).
+    - Handlers are called in registration order **within** one event.
+    - Async dispatch runs on a bounded worker pool (not one thread per event),
+      so a burst of beacons cannot exhaust the process; cross-event ordering is
+      therefore not guaranteed — pass ``sync=True`` when order matters.
     """
 
-    def __init__(self):
+    MAX_WORKERS = 8
+
+    def __init__(self, max_workers: int = MAX_WORKERS):
         self._handlers: Dict[str, List[Callable]] = {}
         self._wildcard: List[Callable]             = []
         self._lock      = threading.RLock()
         self._history:  List[Event]                = []
         self._max_hist  = 500
+        self._executor  = ThreadPoolExecutor(
+            max_workers=max(1, int(max_workers)),
+            thread_name_prefix='nxsh-event',
+        )
+        atexit.register(self.shutdown)
 
     # ── Registration ──────────────────────────────────────────────────────────
 
@@ -76,17 +85,23 @@ class EventBus:
             self._wildcard.append(handler)
 
     def off(self, event_name: str, handler: Callable):
-        """Unregister a handler."""
+        """Unregister a handler for a specific event name."""
         with self._lock:
             handlers = self._handlers.get(event_name, [])
             if handler in handlers:
                 handlers.remove(handler)
 
+    def off_any(self, handler: Callable):
+        """Unregister a wildcard handler."""
+        with self._lock:
+            if handler in self._wildcard:
+                self._wildcard.remove(handler)
+
     # ── Emission ──────────────────────────────────────────────────────────────
 
     def emit(self, event_name: str, sync: bool = False, **data) -> Event:
         """
-        Emit an event. By default runs handlers in a background thread.
+        Emit an event. By default handlers run on the shared worker pool.
         Pass sync=True to block until all handlers finish.
         """
         event = Event(event_name, **data)
@@ -99,17 +114,22 @@ class EventBus:
                 list(self._wildcard)
             )
 
-        if sync:
+        if sync or not handlers:
             self._dispatch(event, handlers)
         else:
-            t = threading.Thread(
-                target=self._dispatch,
-                args=(event, handlers),
-                daemon=True,
-                name=f'nxsh-event-{event_name}'
-            )
-            t.start()
+            try:
+                self._executor.submit(self._dispatch, event, handlers)
+            except RuntimeError:
+                # Pool already shut down (interpreter exit) — dispatch inline.
+                self._dispatch(event, handlers)
         return event
+
+    def shutdown(self, wait: bool = False):
+        """Stop accepting work; pending events are discarded."""
+        try:
+            self._executor.shutdown(wait=wait, cancel_futures=True)
+        except TypeError:            # Python < 3.9 has no cancel_futures
+            self._executor.shutdown(wait=wait)
 
     def _dispatch(self, event: Event, handlers: list):
         for handler in handlers:

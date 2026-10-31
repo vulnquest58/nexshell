@@ -58,6 +58,7 @@ from typing import List, Dict, Set, Optional, Tuple, Any
 from datetime import datetime, timedelta
 from collections import defaultdict
 from core.plugin import NexPlugin
+from core.timeutil import utcnow
 
 
 # ── Data Classes ────────────────────────────────────────────────────────────
@@ -464,7 +465,7 @@ class HashParser:
                             secret_name=secret_name,
                             secret_value=secret_value,
                             secret_type='password',
-                            timestamp=datetime.utcnow().isoformat(),
+                            timestamp=utcnow().isoformat(),
                         )
                         secrets.append(secret)
         
@@ -652,7 +653,7 @@ class ExtractionEngine:
                     hive_type='SAM',
                     file_path=sam_path,
                     extraction_method=method.name,
-                    timestamp=datetime.utcnow().isoformat(),
+                    timestamp=utcnow().isoformat(),
                 ))
             
             if 'system.save' in verify_out.lower():
@@ -660,7 +661,7 @@ class ExtractionEngine:
                     hive_type='SYSTEM',
                     file_path=system_path,
                     extraction_method=method.name,
-                    timestamp=datetime.utcnow().isoformat(),
+                    timestamp=utcnow().isoformat(),
                 ))
             
             if 'security.save' in verify_out.lower():
@@ -668,7 +669,7 @@ class ExtractionEngine:
                     hive_type='SECURITY',
                     file_path=security_path,
                     extraction_method=method.name,
-                    timestamp=datetime.utcnow().isoformat(),
+                    timestamp=utcnow().isoformat(),
                 ))
         
         return success, hives, out
