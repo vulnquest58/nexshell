@@ -24,9 +24,12 @@ vault.key
 atrest.key
 
 # Local verification scratch files (created and deleted by tooling).
-_*.py
-_*.js
-_*.txt
+# Anchored to the repository root on purpose: an unanchored `_*.py` also
+# matches `__init__.py` (underscore + "init"), which silently excluded every
+# package initialiser from the published tree.
+/_*.py
+/_*.js
+/_*.txt
 
 # Bring-your-own lab harness. Points the C2 at a throwaway database and carries
 # a default development password, so it stays out of the published tree.

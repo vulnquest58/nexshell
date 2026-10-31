@@ -1,10 +1,18 @@
 {
   "algorithm": "sha256",
-  "created": "2026-10-30T19:33:17Z",
+  "created": "2026-10-31T02:14:36Z",
   "files": {
+    "MANIFEST.json": {
+      "sha256": "1f52a5961fa1103fd6e1a035ea139aaa7d6ba317f32dca3b830bd56efeb851aa",
+      "signature": "wOrJVPlsdWsQDp8gJf3LbWSDTeG/TpksqzXv/xYLwiWvv6IQSfOEjprK5TcRUynR6YZXCcDRvv5Mai1azR3XCg=="
+    },
     "__init__.py": {
       "sha256": "1e7aafff4ca2ef64494ee9167efc44e9899abaad5829945f9a9f4cddae0744dc",
       "signature": "rXiHn0meRe8rfpn8SSejpsE2WwC7Y2FvmLKU879EBIwbzwcMUSnA+zPljeQ6KfSXL79jsaLJhKpJLgZdFOaGAA=="
+    },
+    "__pycache__/__init__.cpython-314.pyc": {
+      "sha256": "5823df4707c1ddf737bd852386843cf588c5f2cb5437d9c5ac42c64161964fce",
+      "signature": "mT/Vu5T1BPrcXBkMGRRyvZ5sVrHZviz4DH+G4StQyib8I23qsqGH+U2an9lyxvDnLCx8ugbSIJcehhZe1Qx1Ag=="
     },
     "linux/awk.sh": {
       "sha256": "16723e089226f07f1cd6b65f908dce3b5dfd4800cc5e609686a26b986470a324",
@@ -113,6 +121,10 @@
     "windows/powershell_b64.ps1": {
       "sha256": "0d2f504afaa45b1dcbe31fe2f45d2d1a804b49a69c2110b191b80c62f1cfc609",
       "signature": "V0VfNmMlVvXBgjuGFOX+j5zyqZ3F5QMC+eGh/3xOYMqs/nXAr9qv3zvdbOqMhCAtrRSD3gQ3GABSiVLBACvLDg=="
+    },
+    "windows/powershell_tcp.ps1": {
+      "sha256": "0c972174e914755633f29a09086e866a71acd4b1ab79f00c710bf9ef3d6c93c8",
+      "signature": "ZBbhCJ/v/8ahrf9YtNoFbTKl4cqz7Icg5DFQfGcUyS3rG/hOmcrWNdy0TVWuUOZbze26mgz/JTcyzsL4HsWDBQ=="
     },
     "windows/regsvr32.sct": {
       "sha256": "3956b375dc42d017cef1aad4b62517403dd4d2222b3ea0f00167dfaad4fb68a1",
